@@ -14,9 +14,16 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
+        darkMode: 'class',
         theme: {
           extend: {
             colors: {
+              'studio-dark': '#0B0F17',
+              'studio-card': '#111827',
+              'studio-card-light': '#1E293B',
+              'studio-gold': '#F59E0B',
+              'studio-cyan': '#06B6D4',
+              'studio-emerald': '#10B981',
               'bauhaus-red': '#E94B35',
               'bauhaus-blue': '#2A6DB5',
               'bauhaus-yellow': '#F2C94C',
@@ -31,6 +38,9 @@
             boxShadow: {
               'hard': '8px 8px 0px 0px #1A1A1A',
               'hard-sm': '4px 4px 0px 0px #1A1A1A',
+              'glow-gold': '0 0 20px rgba(245, 158, 11, 0.25)',
+              'glow-cyan': '0 0 20px rgba(6, 182, 212, 0.25)',
+              'glow-emerald': '0 0 15px rgba(16, 185, 129, 0.25)',
             }
           },
         },
@@ -38,23 +48,24 @@
     </script>
     <style>
       body {
-        background-color: #F4F4F0;
-        color: #1A1A1A;
+        margin: 0;
+        padding: 0;
+        font-family: 'Cairo', sans-serif;
       }
-      /* Custom Scrollbar for Bauhaus feel */
+      /* Custom Scrollbar */
       ::-webkit-scrollbar {
-        width: 12px;
+        width: 8px;
+        height: 8px;
       }
       ::-webkit-scrollbar-track {
-        background: #F4F4F0;
-        border-left: 2px solid #1A1A1A;
+        background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: #1A1A1A;
-        border: 2px solid #F4F4F0;
+        background: rgba(150, 150, 150, 0.3);
+        border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #E94B35;
+        background: rgba(150, 150, 150, 0.5);
       }
     </style>
   <script type="importmap">

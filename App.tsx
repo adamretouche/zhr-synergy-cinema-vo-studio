@@ -229,6 +229,12 @@ const App: React.FC = () => {
   const [editingPreset, setEditingPreset] = useState<IntroStyle | null>(null);
   const [isExportPresetsModalOpen, setIsExportPresetsModalOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('synergy_theme') as 'dark' | 'light') || 'dark';
+  });
+  const [uiStyle, setUiStyle] = useState<'modern' | 'classic'>(() => {
+    return (localStorage.getItem('synergy_ui_style') as 'modern' | 'classic') || 'modern';
+  });
   const [isDramatizeConfirmOpen, setIsDramatizeConfirmOpen] = useState(false);
   const [isSpendHistoryOpen, setIsSpendHistoryOpen] = useState(false);
   const [isDeliveryGuideOpen, setIsDeliveryGuideOpen] = useState(false);
@@ -285,6 +291,21 @@ const App: React.FC = () => {
   useEffect(() => {
     setDownloadData(null);
   }, []);
+
+  // Sync Theme Mode ('dark' | 'light') to DOM & storage
+  useEffect(() => {
+    localStorage.setItem('synergy_theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [theme]);
+
+  // Sync UI Style ('modern' | 'classic') to storage
+  useEffect(() => {
+    localStorage.setItem('synergy_ui_style', uiStyle);
+  }, [uiStyle]);
 
   const openConfig = (tab: 'VOICE' | 'SETTINGS' | 'EMOTION' | 'API' = 'SETTINGS') => {
     setConfigInitialTab(tab);
@@ -1315,25 +1336,227 @@ const App: React.FC = () => {
   const isArabic = isArabicText(text);
 
   return (
-    <div className="flex flex-col bg-bauhaus-white font-sans text-bauhaus-black h-screen w-full overflow-hidden">
-      {/* Top Bar: Cost & Quota Meter */}
-      <CostQuotaWidget
-        stats={usageStats}
-        onSwitchMode={(newMode) => {
-          setUsageStats((prev) => {
-            const next = { ...prev, mode: newMode };
-            localStorage.setItem('synergy_usage_stats', JSON.stringify(next));
-            return next;
-          });
-        }}
-        onUpdateBudget={handleUpdateBudget}
-        isPlatformKeyActive={isPlatformKeyActive || (useCustomApiKey && !!customApiKey)}
-        apiConnected={apiHealth === 'CONNECTED'}
-        isSpendCap={!!apiHealthDetail?.isSpendCap}
-        onOpenApiConfig={() => openConfig('API')}
-        onOpenHistory={() => setIsSpendHistoryOpen(true)}
-        onResetStats={handleResetUsageStats}
-      />
+    <div className={`flex flex-col font-sans h-screen w-full overflow-hidden transition-colors duration-200 ${
+      theme === 'dark' 
+        ? 'bg-[#0a0e17] text-slate-100 dark' 
+        : uiStyle === 'modern'
+          ? 'bg-slate-50 text-slate-900'
+          : 'bg-bauhaus-white text-bauhaus-black'
+    }`}>
+      {/* Modern Unified Studio Navbar */}
+      {uiStyle === 'modern' ? (
+        <header className={`flex-shrink-0 z-30 px-3 md:px-5 py-2 transition-colors border-b select-none backdrop-blur-md ${
+          theme === 'dark' 
+            ? 'bg-[#0b1120]/95 border-slate-800 text-slate-100' 
+            : 'bg-white/95 border-slate-200 text-slate-800 shadow-sm'
+        }`}>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            {/* Left: Brand & Studio Mode Tabs */}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <img src="/logo.svg" alt="ZHR Synergy" className="w-7 h-7 object-contain drop-shadow" />
+                <div className="flex items-center gap-1.5">
+                  <span className="font-black text-sm md:text-base tracking-tight uppercase">ZHR SYNERGY</span>
+                  <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs">
+                    CINEMA V.O
+                  </span>
+                  <span className="text-[10px] font-mono text-gray-400 font-bold">v2.0.0</span>
+                </div>
+              </div>
+
+              {/* Studio Modes Switcher Pills */}
+              <div className={`hidden lg:flex items-center gap-1 p-0.5 rounded-lg border ${
+                theme === 'dark' ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-100 border-slate-200'
+              }`} dir="rtl">
+                <button
+                  type="button"
+                  onClick={() => setStudioMode('SINGLE')}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    studioMode === 'SINGLE'
+                      ? 'bg-amber-400 text-slate-950 shadow-sm font-black'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>🎙️</span>
+                  <span>المعلق الفردي</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioMode('MULTI_SPEAKER')}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    studioMode === 'MULTI_SPEAKER'
+                      ? 'bg-rose-500 text-white shadow-sm font-black'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>👥</span>
+                  <span>بودكاست ثنائي</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioMode('DIRECTOR_PROFILE')}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    studioMode === 'DIRECTOR_PROFILE'
+                      ? 'bg-blue-600 text-white shadow-sm font-black'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>🎬</span>
+                  <span>بروفايل المخرج</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioMode('DOCUMENTATION')}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    studioMode === 'DOCUMENTATION'
+                      ? 'bg-indigo-600 text-white shadow-sm font-black'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>📖</span>
+                  <span>المرجع</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Center: Model Selector & API Lamp */}
+            <div className="flex items-center gap-2">
+              <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors ${
+                theme === 'dark' ? 'bg-slate-900/60 border-slate-700/80 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-800'
+              }`}>
+                <span className="text-[10px] text-amber-500 font-bold uppercase">النموذج:</span>
+                <select
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  className="bg-transparent font-bold text-xs focus:outline-none cursor-pointer"
+                >
+                  <option value="gemini-3.8-flash-lite-tts" className="text-black">Gemini 3.8 Flash-Lite TTS ⚡ الأوفر الافتراضي</option>
+                  <option value="gemini-3.8-flash-tts" className="text-black">Gemini 3.8 Flash TTS 🎙️ استوديو عالي الدقة</option>
+                  <option value="gemini-2.5-flash-preview-tts" className="text-black">Gemini 2.5 Flash TTS ⚙️ متوازن</option>
+                  <option value="gemini-2.5-pro-preview-tts" className="text-black">Gemini 2.5 Pro TTS 🎬 سينمائي ملحمي</option>
+                </select>
+              </div>
+
+              {/* API Lamp Pill */}
+              <button
+                type="button"
+                onClick={() => openConfig('API')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                  apiHealth === 'CONNECTED'
+                    ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-300 hover:bg-emerald-900/60'
+                    : 'bg-rose-950/60 border-rose-600/60 text-rose-300 hover:bg-rose-900/60'
+                }`}
+                title="اضغط لفتح إعدادات الـ API"
+              >
+                <span className={`w-2 h-2 rounded-full ${apiHealth === 'CONNECTED' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'}`} />
+                <span>{apiHealth === 'CONNECTED' ? 'متصل 🟢' : 'مفصول 🔴'}</span>
+              </button>
+            </div>
+
+            {/* Right: Unified Single Cost Pill, Light/Dark Switcher, UI Style Switcher & Actions */}
+            <div className="flex items-center gap-2">
+              {/* Single Unified Cost Widget */}
+              <div
+                onClick={() => setIsSpendHistoryOpen(true)}
+                className={`flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
+                  theme === 'dark'
+                    ? 'bg-slate-900/80 border-amber-500/30 hover:border-amber-400/60 text-slate-200'
+                    : 'bg-amber-50 border-amber-300 hover:border-amber-400 text-slate-900'
+                }`}
+                title="اضغط لتعديل الميزانية وعرض سجل المصروفات"
+              >
+                <span className="text-amber-400 font-bold">💰 ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)}</span>
+                <span className="text-slate-500 text-[10px]">/ ${(usageStats.budgetUSD || 4.0).toFixed(2)}</span>
+                <span className="text-slate-500">|</span>
+                <span className="text-emerald-400 font-bold hidden sm:inline">🎯 {usageStats.requestCount} طلب</span>
+              </div>
+
+              {/* Theme Toggle (Dark / Light) */}
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                  theme === 'dark'
+                    ? 'bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700'
+                    : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                }`}
+                title={theme === 'dark' ? 'التبديل إلى الوضع الفاتح (Light Mode)' : 'التبديل إلى الوضع الداكن (Dark Mode)'}
+              >
+                <span>{theme === 'dark' ? '☀️ لايت' : '🌙 دارك'}</span>
+              </button>
+
+              {/* UI Style Toggle (Modern / Classic) */}
+              <button
+                type="button"
+                onClick={() => setUiStyle(uiStyle === 'modern' ? 'classic' : 'modern')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                  uiStyle === 'modern'
+                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 hover:bg-amber-500/20'
+                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                }`}
+                title="التبديل بين النمط الكلاسيكي والنمط السينمائي الجديد"
+              >
+                <span>{uiStyle === 'modern' ? '🏛️ كلاسيك' : '✨ حديث'}</span>
+              </button>
+
+              {/* Quick Action Icons */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  className="p-1.5 rounded-lg border border-slate-700/60 hover:bg-slate-800 text-xs transition-colors cursor-pointer"
+                  title="الرئيسية (Home)"
+                >
+                  🏠
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearCacheAndRefresh}
+                  className="p-1.5 rounded-lg border border-slate-700/60 hover:bg-slate-800 text-xs transition-colors cursor-pointer"
+                  title="مسح الكاش والتحديث"
+                >
+                  🔄
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openConfig('SETTINGS')}
+                  className="p-1.5 rounded-lg border border-slate-700/60 hover:bg-slate-800 text-xs transition-colors cursor-pointer"
+                  title="الإعدادات (Configuration)"
+                >
+                  ⚙️
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAIStudioExportOpen(true)}
+                  className="p-1.5 rounded-lg border border-blue-500/40 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 text-xs transition-colors cursor-pointer"
+                  title="تصدير AI Studio"
+                >
+                  📦
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      ) : (
+        /* Classic Bauhaus Top Bar */
+        <CostQuotaWidget
+          stats={usageStats}
+          onSwitchMode={(newMode) => {
+            setUsageStats((prev) => {
+              const next = { ...prev, mode: newMode };
+              localStorage.setItem('synergy_usage_stats', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onUpdateBudget={handleUpdateBudget}
+          isPlatformKeyActive={isPlatformKeyActive || (useCustomApiKey && !!customApiKey)}
+          apiConnected={apiHealth === 'CONNECTED'}
+          isSpendCap={!!apiHealthDetail?.isSpendCap}
+          onOpenApiConfig={() => openConfig('API')}
+          onOpenHistory={() => setIsSpendHistoryOpen(true)}
+          onResetStats={handleResetUsageStats}
+        />
+      )}
 
       {/* Spending Cap Warning Banner */}
       {apiHealth === 'DISCONNECTED' && apiHealthDetail?.isSpendCap && (
@@ -1390,7 +1613,13 @@ const App: React.FC = () => {
         `}</style>
         
         {/* Sidebar - Style Selector */}
-        <div className="w-full md:w-1/4 md:min-w-[300px] h-[180px] md:h-full flex-shrink-0 border-b-4 md:border-b-0 md:border-r-4 border-bauhaus-black z-10 flex flex-col bg-bauhaus-white">
+        <div className={`w-full md:w-1/4 md:min-w-[320px] lg:min-w-[340px] h-[180px] md:h-full flex-shrink-0 z-10 flex flex-col transition-colors duration-200 ${
+          uiStyle === 'modern'
+            ? theme === 'dark'
+              ? 'bg-[#0f172a] border-b md:border-b-0 md:border-r border-slate-800'
+              : 'bg-white border-b md:border-b-0 md:border-r border-slate-200'
+            : 'border-b-4 md:border-b-0 md:border-r-4 border-bauhaus-black bg-bauhaus-white'
+        }`}>
           <div className="flex-1 min-h-0 relative">
             <StyleSelector 
               selectedStyle={currentStyle} 
@@ -1411,303 +1640,305 @@ const App: React.FC = () => {
               onExportSingle={handleExportSinglePreset}
               cloudSyncStatus={cloudSyncStatus}
               onSyncPresets={syncPresetsWithServer}
+              uiStyle={uiStyle}
+              theme={theme}
             />
           </div>
           <Footer className="hidden md:flex" />
         </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-full relative min-w-0 overflow-hidden">
+      <div className={`flex-1 flex flex-col h-full relative min-w-0 overflow-hidden transition-colors duration-200 ${
+        uiStyle === 'modern'
+          ? theme === 'dark'
+            ? 'bg-[#0b1120]'
+            : 'bg-slate-50'
+          : 'bg-white'
+      }`}>
         
-        {/* Header / Title Area */}
-        <div className="flex-shrink-0 border-b-4 border-bauhaus-black p-3 md:p-6 bg-white flex justify-between items-start z-10">
-          <div>
-            <div className="flex items-center gap-2.5 mb-1">
-              <img src="/logo.svg" alt="ZHR Synergy V.O" className="w-8 h-8 md:w-9 md:h-9 object-contain drop-shadow" />
-              <h1 className="text-xl md:text-3xl lg:text-4xl font-black uppercase tracking-tighter">
-                Gemini Speech Studio <span className="text-xs font-bold opacity-60">استوديو تحويل النص إلى كلام</span>
-              </h1>
-              <span className="text-[10px] font-bold bg-bauhaus-black text-white px-2 py-0.5 rounded-sm">
-                Google AI TTS
+        {/* Workspace Subbar / Header */}
+        {uiStyle === 'modern' ? (
+          <div className={`flex-shrink-0 px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 text-xs z-10 transition-colors select-none ${
+            theme === 'dark' ? 'bg-[#0f172a] border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700 shadow-xs'
+          }`}>
+            <div className="flex items-center gap-2.5">
+              <span className="text-gray-400 font-bold text-[11px]">النمط الحالي:</span>
+              <span className={`px-2.5 py-0.5 rounded-md font-black text-xs uppercase text-white shadow-xs ${getColorClass(currentStyle.color, true)}`}>
+                {currentStyle.name}
+              </span>
+              <span className="text-slate-500">|</span>
+              <span className="text-gray-400 font-bold text-[11px]">صوت المعلق:</span>
+              <button
+                type="button"
+                onClick={() => openConfig('VOICE')}
+                className={`px-2.5 py-0.5 rounded-md font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
+                  theme === 'dark'
+                    ? 'bg-slate-900 border-amber-500/40 text-amber-300 hover:border-amber-400 hover:bg-slate-800'
+                    : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                }`}
+                title="اضغط لتغيير صوت المعلق وسرعته"
+              >
+                <span>🎙️</span>
+                <span>{activeVoiceLabel}</span>
+                <span className="text-[10px] opacity-75">✏️</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-400 hidden md:inline">
+                🎬 التعليق الصوتي السينمائي للأفلام والبودكاست
+              </span>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                theme === 'dark' ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' : 'bg-amber-100 border-amber-300 text-amber-900'
+              }`}>
+                100% Verbatim Script
               </span>
             </div>
-            
-            <div className="flex flex-wrap items-center gap-2 md:gap-3">
-              {/* Model Selector Dropdown (Gemini 3.8 GA & 2.5 Preview Models) */}
-              <div className="flex items-center gap-1.5 border-2 border-bauhaus-black bg-white px-2.5 py-1 text-xs font-bold shadow-sm">
-                <span className="text-[10px] text-gray-500 font-extrabold uppercase">النموذج:</span>
-                <select
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  className="bg-transparent font-black text-xs text-bauhaus-black focus:outline-none cursor-pointer"
-                >
-                  <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS (الأوفر والأسرع ⚡ الافتراضي)</option>
-                  <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (استوديو عالي الدقة 🎙️)</option>
-                  <option value="gemini-2.5-flash-preview-tts">Gemini 2.5 Flash TTS (الجيل 2.5 المتوازن ⚙️)</option>
-                  <option value="gemini-2.5-pro-preview-tts">Gemini 2.5 Pro TTS (تعبير سينمائي ملحمي 🎬)</option>
-                </select>
+          </div>
+        ) : (
+          <>
+            {/* Classic Bauhaus Header / Title Area */}
+            <div className="flex-shrink-0 border-b-4 border-bauhaus-black p-3 md:p-6 bg-white flex justify-between items-start z-10">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <img src="/logo.svg" alt="ZHR Synergy V.O" className="w-8 h-8 md:w-9 md:h-9 object-contain drop-shadow" />
+                  <h1 className="text-xl md:text-3xl lg:text-4xl font-black uppercase tracking-tighter">
+                    Gemini Speech Studio <span className="text-xs font-bold opacity-60">استوديو تحويل النص إلى كلام</span>
+                  </h1>
+                  <span className="text-[10px] font-bold bg-bauhaus-black text-white px-2 py-0.5 rounded-sm">
+                    Google AI TTS
+                  </span>
+                </div>
+                
+                <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                  {/* Model Selector Dropdown */}
+                  <div className="flex items-center gap-1.5 border-2 border-bauhaus-black bg-white px-2.5 py-1 text-xs font-bold shadow-sm">
+                    <span className="text-[10px] text-gray-500 font-extrabold uppercase">النموذج:</span>
+                    <select
+                      value={selectedModel}
+                      onChange={(e) => setSelectedModel(e.target.value)}
+                      className="bg-transparent font-black text-xs text-bauhaus-black focus:outline-none cursor-pointer"
+                    >
+                      <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS (الأوفر والأسرع ⚡ الافتراضي)</option>
+                      <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (استوديو عالي الدقة 🎙️)</option>
+                      <option value="gemini-2.5-flash-preview-tts">Gemini 2.5 Flash TTS (الجيل 2.5 المتوازن ⚙️)</option>
+                      <option value="gemini-2.5-pro-preview-tts">Gemini 2.5 Pro TTS (تعبير سينمائي ملحمي 🎬)</option>
+                    </select>
+                  </div>
+
+                  <span className={`px-2 py-0.5 text-[10px] md:text-xs font-bold uppercase text-white ${getColorClass(currentStyle.color, true)}`}>
+                    {isCustomMode ? 'Custom Style / مخصص' : 'Current Style / النمط'}
+                  </span>
+                  <span className="font-bold uppercase tracking-wider text-xs md:text-sm">{currentStyle.name}</span>
+                  
+                  {/* API Status Button with Live Green/Red Lamp */}
+                  <button 
+                    onClick={() => openConfig('API')}
+                    className={`flex items-center gap-2 px-2.5 py-1 border-2 border-bauhaus-black text-white text-[10px] md:text-xs font-bold uppercase transition-all shadow-sm hover:brightness-110 active:translate-y-0.5 cursor-pointer ${
+                      apiHealth === 'CONNECTED' 
+                        ? 'bg-[#0f2e1b] border-emerald-500' 
+                        : apiHealth === 'DISCONNECTED'
+                          ? 'bg-[#2e0f14] border-red-500'
+                          : 'bg-bauhaus-black'
+                    }`}
+                  >
+                    <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                      {apiHealth === 'CONNECTED' ? (
+                        <>
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                        </>
+                      ) : apiHealth === 'DISCONNECTED' ? (
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+                      ) : (
+                        <span className="animate-pulse relative inline-flex rounded-full h-2 w-2 bg-yellow-400"></span>
+                      )}
+                    </span>
+                    <span className="tracking-wide">
+                      {apiHealth === 'CONNECTED' 
+                        ? (useCustomApiKey && customApiKey ? 'API: CUSTOM (🟢 متصل)' : 'API: CONNECTED (🟢 متصل)')
+                        : apiHealth === 'DISCONNECTED'
+                          ? (apiHealthDetail?.isSpendCap 
+                              ? 'API: 429 سقف الصرف مكتمل (اضغط لرفعه ↗)'
+                              : 'API: 429 مفصول (🔴 اربط مفتاح)')
+                          : 'API: جاري الفحص (🟡)'
+                      }
+                    </span>
+                  </button>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleGoHome}
+                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-yellow text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>🏠</span>
+                      <span>الرئيسية</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleClearCacheAndRefresh}
+                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-gray-100 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>🔄</span>
+                      <span>تحديث وكاش</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleResetAllDefaults}
+                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-red hover:text-white text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>⏮️</span>
+                      <span>استعادة الضبط</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openConfig('SETTINGS')}
+                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>⚙️</span>
+                      <span>Configuration</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsAIStudioExportOpen(true)}
+                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-blue-600 hover:bg-blue-500 text-white text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>📦</span>
+                      <span>AI Studio</span>
+                    </button>
+
+                    {/* Mode Switches in Classic Header */}
+                    <button
+                      type="button"
+                      onClick={() => setUiStyle('modern')}
+                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
+                      title="التحويل إلى النمط السينمائي الحديث"
+                    >
+                      <span>✨</span>
+                      <span>النمط الحديث</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-slate-900 text-white hover:bg-slate-800 text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
+                    >
+                      <span>{theme === 'dark' ? '☀️ لايت' : '🌙 دارك'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <span className={`px-2 py-0.5 text-[10px] md:text-xs font-bold uppercase text-white ${getColorClass(currentStyle.color, true)}`}>
-                {isCustomMode ? 'Custom Style / مخصص' : 'Current Style / النمط'}
-              </span>
-              <span className="font-bold uppercase tracking-wider text-xs md:text-sm">{currentStyle.name}</span>
-              
-              {/* API Status Button with Live Green/Red Lamp */}
-              <button 
-                onClick={() => openConfig('API')}
-                className={`flex items-center gap-2 px-2.5 py-1 border-2 border-bauhaus-black text-white text-[10px] md:text-xs font-bold uppercase transition-all shadow-sm hover:brightness-110 active:translate-y-0.5 cursor-pointer ${
-                  apiHealth === 'CONNECTED' 
-                    ? 'bg-[#0f2e1b] border-emerald-500' 
-                    : apiHealth === 'DISCONNECTED'
-                      ? 'bg-[#2e0f14] border-red-500'
-                      : 'bg-bauhaus-black'
+              <div className="flex flex-col items-end gap-1.5">
+                {/* Main Workspace Prominent Cost & Usage Meter */}
+                <div 
+                  className="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[#12161f] text-white border-2 border-bauhaus-black shadow-hard-sm"
+                  dir="rtl"
+                >
+                  <div 
+                    onClick={() => setIsSpendHistoryOpen(true)}
+                    className="flex items-center gap-1.5 px-2 py-0.5 bg-black/60 border border-amber-500/40 rounded cursor-pointer hover:bg-black/90 transition-colors"
+                  >
+                    <span className="text-amber-400 font-black text-xs">💰 المصروف:</span>
+                    <span className="font-mono font-black text-xs text-amber-300">
+                      ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)}
+                    </span>
+                    <span className="text-gray-400 text-[10px] font-mono">
+                      / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div 
+                    onClick={() => setIsSpendHistoryOpen(true)}
+                    className="flex items-center gap-2 text-xs font-mono cursor-pointer hover:opacity-90"
+                  >
+                    <span className="text-gray-200 text-xs font-bold font-mono">
+                      🎯 {usageStats.requestCount} طلب
+                    </span>
+                    <span className="text-gray-600">|</span>
+                    <span className="text-emerald-400 text-xs font-bold font-mono">
+                      🪙 {usageStats.totalTokens.toLocaleString()} توكن
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1 mr-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsSpendHistoryOpen(true)}
+                      className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[10px] rounded cursor-pointer transition-all shadow-xs"
+                    >
+                      ✏️ ضبط
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetUsageStats}
+                      className="px-2 py-0.5 bg-gray-700 hover:bg-red-600 text-white border border-gray-500 font-bold text-[10px] rounded cursor-pointer transition-all"
+                    >
+                      🔄 تصفير
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Studio Mode Selector (Classic Bauhaus) */}
+            <div className="flex border-b-4 border-bauhaus-black bg-white flex-shrink-0 z-10" dir="rtl">
+              <button
+                onClick={() => setStudioMode('SINGLE')}
+                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
+                  studioMode === 'SINGLE'
+                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : 'bg-white text-gray-600 hover:bg-gray-50'
                 }`}
-                title={
-                  apiHealth === 'CONNECTED' 
-                    ? "Gemini API: متصل وشغال بنجاح (🟢) - اضغط لفتح الإعدادات" 
-                    : apiHealth === 'DISCONNECTED'
-                      ? "Gemini API: مفصول / خطأ 429 (🔴) - اضغط لربط مفتاح جديد أو استخدام الاستوديو الاحتياطي"
-                      : "Gemini API: جاري فحص الاتصال..."
-                }
               >
-                {/* اللمبة التفاعلية: تظهر بالأخضر عند الاتصال، وبالأحمر عند عدم الربط */}
-                <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                  {apiHealth === 'CONNECTED' ? (
-                    <>
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                    </>
-                  ) : apiHealth === 'DISCONNECTED' ? (
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
-                  ) : (
-                    <span className="animate-pulse relative inline-flex rounded-full h-2 w-2 bg-yellow-400"></span>
-                  )}
-                </span>
-                <span className="tracking-wide">
-                  {apiHealth === 'CONNECTED' 
-                    ? (useCustomApiKey && customApiKey ? 'API: CUSTOM (🟢 متصل)' : 'API: CONNECTED (🟢 متصل)')
-                    : apiHealth === 'DISCONNECTED'
-                      ? (apiHealthDetail?.isSpendCap 
-                          ? 'API: 429 سقف الصرف مكتمل (اضغط لرفعه ↗)'
-                          : 'API: 429 مفصول (🔴 اربط مفتاح)')
-                      : 'API: جاري الفحص (🟡)'
-                  }
-                </span>
+                <span>🎙️</span>
+                <span>المعلق الفردي السينمائي</span>
               </button>
 
-              {/* Action Buttons: Home, Refresh & Cache Cleaner, Reset to Defaults, Configuration System */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleGoHome}
-                  className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-yellow text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
-                  title="الرجوع إلى النمط والسيناريو الافتراضي الرئيسي (Home)"
-                >
-                  <span>🏠</span>
-                  <span>الرئيسية (Home)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleClearCacheAndRefresh}
-                  className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-gray-100 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
-                  title="إفراغ كاش الصوت المؤقت وتحديث الاتصال وفحص النظام بالكامل"
-                >
-                  <span>🔄</span>
-                  <span>تحديث ومسح الكاش</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetAllDefaults}
-                  className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-red hover:text-white text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
-                  title="تصفير واستعادة كافة الإعدادات الصوتية إلى الوضع الافتراضي النظيف"
-                >
-                  <span>⏮️</span>
-                  <span>استعادة الضبط (Reset)</span>
-                </button>
-
-                {/* Configuration System Button */}
-                <button
-                  type="button"
-                  onClick={() => openConfig('SETTINGS')}
-                  className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                  title="فتح نظام الإعدادات والتحكم (Configuration System) لضبط السرعة والطبقة والأصوات والمشاعر ومفتاح الـ API"
-                >
-                  <span className="text-sm">⚙️</span>
-                  <span>Configuration System</span>
-                </button>
-
-                {/* Google AI Studio Export & Backup Button */}
-                <button
-                  type="button"
-                  onClick={() => setIsAIStudioExportOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-blue-600 hover:bg-blue-500 text-white text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                  title="تصدير لتطبيق Google AI Studio و Project IDX والنسخ الاحتياطي السحابي"
-                >
-                  <span className="text-sm">📦</span>
-                  <span>تصدير ونسخ AI Studio</span>
-                </button>
-
-                {/* Version & Changelog Button */}
-                <button
-                  type="button"
-                  onClick={() => setIsChangelogOpen(true)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 border-2 border-bauhaus-black bg-bauhaus-black hover:bg-gray-800 text-bauhaus-yellow text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                  title="سجل التحديثات والإصدارات (Changelog) - الإصدار v2.0.0"
-                >
-                  <span>📜</span>
-                  <span>v2.0.0</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1.5">
-            {/* Main Workspace Prominent Cost & Usage Meter */}
-            <div 
-              className="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[#12161f] text-white border-2 border-bauhaus-black shadow-hard-sm"
-              dir="rtl"
-            >
-              {/* Spend Cap Badge */}
-              <div 
-                onClick={() => setIsSpendHistoryOpen(true)}
-                className="flex items-center gap-1.5 px-2 py-0.5 bg-black/60 border border-amber-500/40 rounded cursor-pointer hover:bg-black/90 transition-colors"
-                title="اضغط لتعديل رقم المصروف أو السقف الشهري أو تصفير العداد"
+              <button
+                onClick={() => setStudioMode('MULTI_SPEAKER')}
+                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
+                  studioMode === 'MULTI_SPEAKER'
+                    ? 'bg-bauhaus-red text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                }`}
               >
-                <span className="text-amber-400 font-black text-xs">💰 المصروف:</span>
-                <span className="font-mono font-black text-xs text-amber-300">
-                  ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)}
-                </span>
-                <span className="text-gray-400 text-[10px] font-mono">
-                  / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
-                </span>
-              </div>
+                <span>👥</span>
+                <span>بودكاست وحوار ثنائي</span>
+              </button>
 
-              {/* Stats Counters */}
-              <div 
-                onClick={() => setIsSpendHistoryOpen(true)}
-                className="flex items-center gap-2 text-xs font-mono cursor-pointer hover:opacity-90"
-                title="اضغط لعرض وتصدير سجل الطلبات الكامل"
+              <button
+                onClick={() => setStudioMode('DIRECTOR_PROFILE')}
+                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
+                  studioMode === 'DIRECTOR_PROFILE'
+                    ? 'bg-bauhaus-blue text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                }`}
               >
-                <span className="text-gray-200 text-xs font-bold font-mono">
-                  🎯 {usageStats.requestCount} طلب
-                </span>
-                <span className="text-gray-600">|</span>
-                <span className="text-emerald-400 text-xs font-bold font-mono">
-                  🪙 {usageStats.totalTokens.toLocaleString()} توكن
-                </span>
-                <span className="text-gray-600">|</span>
-                <span className="text-cyan-300 text-xs font-bold font-mono">
-                  ⏱️ {usageStats.totalSeconds.toFixed(1)}ث
-                </span>
-              </div>
+                <span>🎬</span>
+                <span>بروفايل المشهد والمخرج</span>
+              </button>
 
-              {/* Quick Action Buttons */}
-              <div className="flex items-center gap-1 mr-1">
-                <button
-                  type="button"
-                  onClick={() => setIsSpendHistoryOpen(true)}
-                  className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[10px] rounded cursor-pointer transition-all shadow-xs"
-                  title="تعديل رقم المصروف بالدولار أو سقف الميزانية"
-                >
-                  ✏️ ضبط الاستهلاك
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetUsageStats}
-                  className="px-2 py-0.5 bg-gray-700 hover:bg-red-600 text-white border border-gray-500 font-bold text-[10px] rounded cursor-pointer transition-all"
-                  title="تصفير العداد لبدء دورة جديدة"
-                >
-                  🔄 تصفير
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSpendHistoryOpen(true)}
-                  className="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 text-white border border-blue-400 font-bold text-[10px] rounded cursor-pointer transition-all flex items-center gap-1 shadow-xs"
-                  title="عرض سجل الطلبات وتصدير CSV أو JSON"
-                >
-                  <span>📜</span>
-                  <span>السجل والتصدير</span>
-                </button>
-                <a
-                  href="https://aistudio.google.com/spend"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2 py-0.5 bg-purple-700 hover:bg-purple-600 text-white border border-purple-400 font-bold text-[10px] rounded cursor-pointer transition-all flex items-center gap-1 shadow-xs"
-                  title="فتح صفحة الصرف الفعلي لمشروعك في Google AI Studio"
-                >
-                  <span>🔗</span>
-                  <span>AI Studio ($) ↗</span>
-                </a>
-              </div>
+              <button
+                onClick={() => setStudioMode('DOCUMENTATION')}
+                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  studioMode === 'DOCUMENTATION'
+                    ? 'bg-indigo-900 text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <span>📖</span>
+                <span>دليل ومرجع Gemini</span>
+              </button>
             </div>
-
-            <div className="hidden lg:block text-right">
-              <p className="text-xs font-black uppercase tracking-wide leading-tight text-bauhaus-red">
-                التعليق الصوتي السينمائي للأفلام
-              </p>
-              <p className="text-[10px] font-bold uppercase text-gray-500 mt-0.5">
-                100% Verbatim Script Preservation
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Studio Mode Selector (Single VO, Multi-Speaker, Director's Profile) */}
-        <div className="flex border-b-4 border-bauhaus-black bg-white flex-shrink-0 z-10" dir="rtl">
-          <button
-            onClick={() => setStudioMode('SINGLE')}
-            className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-              studioMode === 'SINGLE'
-                ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <span>🎙️</span>
-            <span>المعلق الفردي السينمائي</span>
-          </button>
-
-          <button
-            onClick={() => setStudioMode('MULTI_SPEAKER')}
-            className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-              studioMode === 'MULTI_SPEAKER'
-                ? 'bg-bauhaus-red text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <span>👥</span>
-            <span>بودكاست وحوار ثنائي (Multi-Speaker)</span>
-            <span className="bg-yellow-400 text-black text-[9px] px-1.5 py-0.5 rounded font-black hidden sm:inline">جديد 🔥</span>
-          </button>
-
-          <button
-            onClick={() => setStudioMode('DIRECTOR_PROFILE')}
-            className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-              studioMode === 'DIRECTOR_PROFILE'
-                ? 'bg-bauhaus-blue text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <span>🎬</span>
-            <span>بروفايل المشهد والمخرج</span>
-            <span className="bg-white text-blue-900 text-[9px] px-1.5 py-0.5 rounded font-black hidden sm:inline">Google Cookbook</span>
-          </button>
-
-          <button
-            onClick={() => setStudioMode('DOCUMENTATION')}
-            className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              studioMode === 'DOCUMENTATION'
-                ? 'bg-indigo-900 text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <span>📖</span>
-            <span>دليل ومرجع Gemini الرسمي</span>
-            <span className="bg-emerald-400 text-emerald-950 text-[9px] px-1.5 py-0.5 rounded font-black hidden sm:inline">AI Studio</span>
-          </button>
-        </div>
+          </>
+        )}
 
         {/* Notification Banner */}
         {notification && (
@@ -1740,7 +1971,9 @@ const App: React.FC = () => {
         ) : (
           <>
             {/* Text Input & Dramatic Control Area */}
-            <div className="flex-1 p-3 md:p-6 bg-bauhaus-white relative flex flex-col min-h-0 overflow-y-auto">
+            <div className={`flex-1 p-3 md:p-6 relative flex flex-col min-h-0 overflow-y-auto transition-colors ${
+              uiStyle === 'modern' ? (theme === 'dark' ? 'bg-[#0b1120]' : 'bg-slate-50') : 'bg-bauhaus-white'
+            }`}>
               <div className="flex flex-col h-full">
             
             {/* Top Toolbar */}
@@ -2127,73 +2360,93 @@ const App: React.FC = () => {
               onInsertTag={handleInsertTag} 
               disabled={isGenerating || isDramatizing}
               onOpenGuide={() => setIsDeliveryGuideOpen(true)}
+              uiStyle={uiStyle}
+              theme={theme}
             />
 
-            {/* Prominent Live Script Cost & Stats Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#fef9c3] border-2 border-bauhaus-black mb-2 text-xs font-bold text-bauhaus-black shadow-sm" dir="rtl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base">📊</span>
-                <span className="font-black text-black">عداد الاستهلاك المالي التقديري (الصفحة الأولى):</span>
-                <span className="font-mono font-black text-amber-900 bg-white px-2 py-0.5 border border-black shadow-xs">
-                  💰 المصروف: ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)} / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
-                </span>
-                <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
-                  🎯 {usageStats.requestCount} طلب صوتي
-                </span>
-                <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
-                  ⏱️ {usageStats.totalSeconds.toFixed(1)} ثانية
-                </span>
-                <span className="font-mono text-emerald-800 bg-white px-1.5 py-0.5 border border-gray-400">
-                  🪙 {usageStats.totalTokens.toLocaleString()} توكن
-                </span>
+            {/* Prominent Live Script Cost & Stats Banner (Classic Mode Only) */}
+            {uiStyle === 'classic' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#fef9c3] border-2 border-bauhaus-black mb-2 text-xs font-bold text-bauhaus-black shadow-sm" dir="rtl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base">📊</span>
+                  <span className="font-black text-black">عداد الاستهلاك المالي التقديري (الصفحة الأولى):</span>
+                  <span className="font-mono font-black text-amber-900 bg-white px-2 py-0.5 border border-black shadow-xs">
+                    💰 المصروف: ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)} / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
+                  </span>
+                  <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                    🎯 {usageStats.requestCount} طلب صوتي
+                  </span>
+                  <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                    ⏱️ {usageStats.totalSeconds.toFixed(1)} ثانية
+                  </span>
+                  <span className="font-mono text-emerald-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                    🪙 {usageStats.totalTokens.toLocaleString()} توكن
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsSpendHistoryOpen(true)}
+                    className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[11px] rounded cursor-pointer transition-all shadow-xs"
+                    title="تعديل رقم المصروف بالدولار أو سقف الميزانية"
+                  >
+                    ✏️ ضبط الاستهلاك
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetUsageStats}
+                    className="px-2 py-0.5 bg-gray-200 hover:bg-red-600 hover:text-white text-gray-800 border border-black font-bold text-[11px] rounded cursor-pointer transition-all"
+                    title="تصفير العداد لبدء دورة جديدة"
+                  >
+                    🔄 تصفير
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSpendHistoryOpen(true)}
+                    className="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 text-white border border-black font-bold text-[11px] rounded cursor-pointer transition-all shadow-xs"
+                    title="عرض سجل الطلبات وتصدير CSV أو JSON"
+                  >
+                    📜 السجل والتصدير
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openConfig('SETTINGS')}
+                    className="px-2.5 py-0.5 bg-bauhaus-black text-white hover:bg-bauhaus-red border border-black font-black text-[11px] uppercase transition-all shadow-xs cursor-pointer flex items-center gap-1"
+                    title="فتح نافذة الإعدادات والتحكم (Configuration System)"
+                  >
+                    <span>⚙️</span>
+                    <span>Configuration</span>
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setIsSpendHistoryOpen(true)}
-                  className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[11px] rounded cursor-pointer transition-all shadow-xs"
-                  title="تعديل رقم المصروف بالدولار أو سقف الميزانية"
-                >
-                  ✏️ ضبط الاستهلاك
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetUsageStats}
-                  className="px-2 py-0.5 bg-gray-200 hover:bg-red-600 hover:text-white text-gray-800 border border-black font-bold text-[11px] rounded cursor-pointer transition-all"
-                  title="تصفير العداد لبدء دورة جديدة"
-                >
-                  🔄 تصفير
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSpendHistoryOpen(true)}
-                  className="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 text-white border border-black font-bold text-[11px] rounded cursor-pointer transition-all shadow-xs"
-                  title="عرض سجل الطلبات وتصدير CSV أو JSON"
-                >
-                  📜 السجل والتصدير
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openConfig('SETTINGS')}
-                  className="px-2.5 py-0.5 bg-bauhaus-black text-white hover:bg-bauhaus-red border border-black font-black text-[11px] uppercase transition-all shadow-xs cursor-pointer flex items-center gap-1"
-                  title="فتح نافذة الإعدادات والتحكم (Configuration System)"
-                >
-                  <span>⚙️</span>
-                  <span>Configuration</span>
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Script Textarea Editor */}
-            <div className="relative flex-1 min-h-[140px] shadow-hard bg-white border-4 border-bauhaus-black transition-all mb-2 flex flex-col">
-              <div className="flex justify-between items-center px-4 py-2 border-b-2 border-gray-200 bg-gray-50 text-[10px] font-bold text-gray-500 uppercase">
+            <div className={`relative flex-1 min-h-[140px] transition-all mb-2 flex flex-col ${
+              uiStyle === 'modern'
+                ? theme === 'dark'
+                  ? 'bg-[#0f172a] border border-slate-800 rounded-2xl shadow-xl overflow-hidden'
+                  : 'bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden'
+                : 'shadow-hard bg-white border-4 border-bauhaus-black'
+            }`}>
+              <div className={`flex justify-between items-center px-4 py-2 text-[10px] font-bold uppercase ${
+                uiStyle === 'modern'
+                  ? theme === 'dark'
+                    ? 'border-b border-slate-800 bg-slate-900/60 text-slate-400'
+                    : 'border-b border-slate-100 bg-slate-50 text-slate-500'
+                  : 'border-b-2 border-gray-200 bg-gray-50 text-gray-500'
+              }`}>
                 <span>Original Voice-Over Script / نص التعليق الصوتي الأصلي</span>
                 <span>{isArabic ? 'اللغة العربية (RTL)' : 'LTR'}</span>
               </div>
               <textarea 
                 ref={textareaRef}
                 dir={isArabic ? 'rtl' : 'ltr'}
-                className="w-full flex-1 resize-none p-4 md:p-6 text-lg md:text-2xl font-bold bg-transparent outline-none placeholder-gray-300 leading-relaxed focus:bg-gray-50"
+                className={`w-full flex-1 resize-none p-4 md:p-6 text-lg md:text-2xl font-bold bg-transparent outline-none leading-relaxed ${
+                  theme === 'dark'
+                    ? 'text-slate-100 placeholder-slate-600 focus:bg-slate-900/30'
+                    : 'text-slate-900 placeholder-slate-300 focus:bg-slate-50/50'
+                }`}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
@@ -2201,11 +2454,21 @@ const App: React.FC = () => {
                 }}
                 placeholder="اكتب أو الصق نص التعليق الصوتي هنا..."
               />
-              <div className="flex justify-between items-center px-4 py-2 bg-gray-50 border-t-2 border-gray-200 text-[10px] md:text-xs font-bold">
-                <span className="text-gray-500">
+              <div className={`flex justify-between items-center px-4 py-2 text-[10px] md:text-xs font-bold ${
+                uiStyle === 'modern'
+                  ? theme === 'dark'
+                    ? 'bg-slate-900/60 border-t border-slate-800 text-slate-400'
+                    : 'bg-slate-50 border-t border-slate-100 text-slate-500'
+                  : 'bg-gray-50 border-t-2 border-gray-200 text-gray-500'
+              }`}>
+                <span className={theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}>
                   {isArabic ? 'سيتم نطق هذا النص بالكامل 100% دون تغيير أي كلمة' : 'Script will be spoken 100% verbatim'}
                 </span>
-                <span className="bg-bauhaus-black text-white px-2 py-0.5">
+                <span className={
+                  uiStyle === 'modern'
+                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded font-mono'
+                    : 'bg-bauhaus-black text-white px-2 py-0.5'
+                }>
                   {text.length} CHARS
                 </span>
               </div>
@@ -2239,19 +2502,35 @@ const App: React.FC = () => {
         </div>
 
         {/* Action Bar & Master Audio Controls */}
-        <div className="flex-shrink-0 border-t-4 border-bauhaus-black bg-white p-3 md:p-6 z-20">
+        <div className={`flex-shrink-0 z-20 transition-colors select-none ${
+          uiStyle === 'modern'
+            ? theme === 'dark'
+              ? 'border-t border-slate-800 bg-[#0f172a]/95 backdrop-blur-md p-3 md:p-4 text-slate-200'
+              : 'border-t border-slate-200 bg-white/95 backdrop-blur-md p-3 md:p-4 text-slate-900 shadow-lg'
+            : 'border-t-4 border-bauhaus-black bg-white p-3 md:p-6'
+        }`}>
           
           {/* A/B Audio Comparison Bar */}
           {previousAudio && (
             <div 
-              className="w-full mb-3 p-2 md:p-2.5 bg-yellow-50 border-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-xs select-none" 
+              className={`w-full mb-3 p-2 md:p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none ${
+                uiStyle === 'modern'
+                  ? theme === 'dark'
+                    ? 'bg-slate-900/90 border border-amber-500/30 rounded-xl'
+                    : 'bg-amber-50/80 border border-amber-200 rounded-xl'
+                  : 'bg-yellow-50 border-2 border-bauhaus-black shadow-xs'
+              }`}
               dir="rtl"
             >
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 bg-bauhaus-black text-bauhaus-yellow font-mono text-[10px] uppercase border border-black rounded-xs">
+                <span className={
+                  uiStyle === 'modern'
+                    ? 'px-2 py-0.5 bg-amber-400 text-slate-950 font-black text-[10px] rounded'
+                    : 'px-2 py-0.5 bg-bauhaus-black text-bauhaus-yellow font-mono text-[10px] uppercase border border-black rounded-xs'
+                }>
                   🔀 مقارنة A / B
                 </span>
-                <span className="text-gray-800 text-[11px]">
+                <span className="text-[11px]">
                   قارن فوراً بين التوليد الحالي والسابق بنقرة واحدة:
                 </span>
               </div>
@@ -2259,10 +2538,14 @@ const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchAudioSlot('A')}
-                  className={`px-3 py-1 border-2 border-bauhaus-black text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeAudioSlot === 'A'
-                      ? 'bg-bauhaus-blue text-white shadow-hard-sm -translate-y-0.5'
-                      : 'bg-white hover:bg-gray-100 text-black'
+                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    uiStyle === 'modern'
+                      ? activeAudioSlot === 'A'
+                        ? 'bg-blue-600 text-white rounded-lg shadow-sm'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg'
+                      : activeAudioSlot === 'A'
+                        ? 'bg-bauhaus-blue text-white shadow-hard-sm -translate-y-0.5 border-2 border-bauhaus-black'
+                        : 'bg-white hover:bg-gray-100 text-black border-2 border-bauhaus-black'
                   }`}
                   title="استماع وتحديد النسخة الحالية A"
                 >
@@ -2273,10 +2556,14 @@ const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchAudioSlot('B')}
-                  className={`px-3 py-1 border-2 border-bauhaus-black text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeAudioSlot === 'B'
-                      ? 'bg-bauhaus-red text-white shadow-hard-sm -translate-y-0.5'
-                      : 'bg-white hover:bg-gray-100 text-black'
+                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    uiStyle === 'modern'
+                      ? activeAudioSlot === 'B'
+                        ? 'bg-rose-600 text-white rounded-lg shadow-sm'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg'
+                      : activeAudioSlot === 'B'
+                        ? 'bg-bauhaus-red text-white shadow-hard-sm -translate-y-0.5 border-2 border-bauhaus-black'
+                        : 'bg-white hover:bg-gray-100 text-black border-2 border-bauhaus-black'
                   }`}
                   title="استماع وتحديد النسخة السابقة B"
                 >
@@ -2290,14 +2577,18 @@ const App: React.FC = () => {
           {/* Real-time Playback Progress Bar */}
           {isPlaying && (
             <div className="w-full mb-3 flex items-center gap-3">
-              <span className="text-[10px] font-mono font-bold text-gray-500">PLAYING</span>
-              <div className="flex-1 h-3 bg-gray-100 border-2 border-bauhaus-black relative overflow-hidden">
+              <span className="text-[10px] font-mono font-bold text-gray-400">PLAYING</span>
+              <div className={`flex-1 h-2 relative overflow-hidden ${
+                uiStyle === 'modern' ? 'bg-slate-800 rounded-full' : 'bg-gray-100 border-2 border-bauhaus-black'
+              }`}>
                 <div 
-                  className="h-full bg-bauhaus-red transition-all duration-100" 
+                  className={`h-full transition-all duration-100 ${
+                    uiStyle === 'modern' ? 'bg-amber-400 rounded-full' : 'bg-bauhaus-red'
+                  }`}
                   style={{ width: `${playbackProgress}%` }}
                 />
               </div>
-              <span className="text-[10px] font-mono font-bold text-bauhaus-black">
+              <span className="text-[10px] font-mono font-bold">
                 {Math.round(playbackProgress)}%
               </span>
             </div>
@@ -2305,63 +2596,115 @@ const App: React.FC = () => {
 
           <div className="flex items-center justify-between relative gap-2">
             
-            {/* Left: Dual Download Audio Buttons (WAV Master & MP3 Compact) */}
+            {/* Left: Dual Download Audio Buttons */}
             <div className="flex-1 flex flex-wrap items-center justify-start min-w-0 gap-2 pr-2">
-              <BauhausButton 
-                onClick={handleDownload}
-                disabled={!downloadData}
-                variant="primary"
-                icon={<DownloadIcon className="w-4 h-4 md:w-5 md:h-5" />}
-                className="text-xs p-2 md:p-3 whitespace-nowrap focus:outline-none focus:ring-4 focus:ring-bauhaus-black"
-                title="تحميل الملف الصوتي الأصلي فائق الجودة بصيغة WAV Master (24kHz Linear PCM)"
-              >
-                <span>WAV | Master</span>
-              </BauhausButton>
+              {uiStyle === 'modern' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDownload}
+                    disabled={!downloadData}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    title="تحميل الملف الصوتي الأصلي فائق الجودة بصيغة WAV Master"
+                  >
+                    <span>📥</span>
+                    <span>WAV | Master</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleDownloadMp3}
-                disabled={!downloadData || isConvertingMp3}
-                className={`
-                  flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                  ${isConvertingMp3 ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black active:translate-y-0.5'}
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                `}
-                title="تحميل نسخة مضغوطة عالية الجودة 192kbps MP3 مناسبة للمشاركة والنشر السريع"
-              >
-                <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
-                <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadMp3}
+                    disabled={!downloadData || isConvertingMp3}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                      theme === 'dark' 
+                        ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700' 
+                        : 'bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200'
+                    }`}
+                    title="تحميل نسخة مضغوطة MP3"
+                  >
+                    <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
+                    <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => handleExportSrt('srt')}
-                disabled={!downloadData || isTranscribingSrt}
-                className={`
-                  flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                  ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-purple-600 hover:bg-purple-500 text-white active:translate-y-0.5'}
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                `}
-                title="توليد وتصدير ملف ترجمة متزامن بالمللي ثانية (.srt) عبر Whisper للمونتاج والموشن جرافيك"
-              >
-                <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
-                <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportSrt('srt')}
+                    disabled={!downloadData || isTranscribingSrt}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-purple-600/40 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    title="توليد وتصدير ملف ترجمة متزامن بالمللي ثانية (.srt)"
+                  >
+                    <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
+                    <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => handleExportSrt('json')}
-                disabled={!downloadData || isTranscribingSrt}
-                className={`
-                  hidden lg:flex items-center gap-1.5 px-2.5 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                  ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-white hover:bg-gray-100 text-black active:translate-y-0.5'}
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                `}
-                title="تصدير توقيت كل كلمة بدقة بالغة (.json) لمشاريع Remotion وموشن جرافيك ZHR"
-              >
-                <span>⚡</span>
-                <span>Word JSON</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportSrt('json')}
+                    disabled={!downloadData || isTranscribingSrt}
+                    className={`hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                      theme === 'dark'
+                        ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                        : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                    }`}
+                    title="تصدير توقيت كل كلمة بدقة بالغة (.json) لمشاريع Remotion"
+                  >
+                    <span>⚡ Word JSON</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <BauhausButton 
+                    onClick={handleDownload}
+                    disabled={!downloadData}
+                    variant="primary"
+                    icon={<DownloadIcon className="w-4 h-4 md:w-5 md:h-5" />}
+                    className="text-xs p-2 md:p-3 whitespace-nowrap focus:outline-none focus:ring-4 focus:ring-bauhaus-black"
+                  >
+                    <span>WAV | Master</span>
+                  </BauhausButton>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadMp3}
+                    disabled={!downloadData || isConvertingMp3}
+                    className={`
+                      flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
+                      ${isConvertingMp3 ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black active:translate-y-0.5'}
+                      disabled:opacity-50 disabled:cursor-not-allowed
+                    `}
+                  >
+                    <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
+                    <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExportSrt('srt')}
+                    disabled={!downloadData || isTranscribingSrt}
+                    className={`
+                      flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
+                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-purple-600 hover:bg-purple-500 text-white active:translate-y-0.5'}
+                      disabled:opacity-50 disabled:cursor-not-allowed
+                    `}
+                  >
+                    <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
+                    <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExportSrt('json')}
+                    disabled={!downloadData || isTranscribingSrt}
+                    className={`
+                      hidden lg:flex items-center gap-1.5 px-2.5 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
+                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-white hover:bg-gray-100 text-black active:translate-y-0.5'}
+                      disabled:opacity-50 disabled:cursor-not-allowed
+                    `}
+                  >
+                    <span>⚡ Word JSON</span>
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Center: Play / Stop Action */}
@@ -2370,9 +2713,13 @@ const App: React.FC = () => {
                 onClick={handlePlay}
                 disabled={isDramatizing}
                 className={`
-                  w-14 h-14 md:w-20 md:h-20 rounded-full border-4 border-bauhaus-black flex items-center justify-center transition-all shadow-hard
-                  focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow
-                  ${(isPlaying || isGenerating) ? 'bg-bauhaus-black hover:bg-gray-800' : 'bg-bauhaus-red hover:bg-red-600 hover:-translate-y-1'}
+                  w-14 h-14 md:w-18 md:h-18 rounded-full flex items-center justify-center transition-all cursor-pointer
+                  ${uiStyle === 'modern'
+                    ? (isPlaying || isGenerating)
+                      ? 'bg-slate-800 text-white shadow-lg border-2 border-slate-700 hover:bg-slate-700 active:scale-95'
+                      : 'bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 font-black'
+                    : `border-4 border-bauhaus-black shadow-hard focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow ${(isPlaying || isGenerating) ? 'bg-bauhaus-black hover:bg-gray-800' : 'bg-bauhaus-red hover:bg-red-600 hover:-translate-y-1'}`
+                  }
                 `}
                 aria-label={isGenerating ? "جاري التوليد" : isPlaying ? "إيقاف الصوت" : "تشغيل الصوت"}
               >
@@ -2383,15 +2730,17 @@ const App: React.FC = () => {
                     <div className="w-1.5 h-1.5 md:w-2 md:h-2 bg-white animate-pulse delay-150"></div>
                   </div>
                 ) : isPlaying ? (
-                  <div className="w-5 h-5 md:w-7 md:h-7 bg-white"></div>
+                  <div className="w-5 h-5 md:w-6 md:h-6 bg-current rounded-xs"></div>
                 ) : (
-                  <div className="w-0 h-0 border-t-[8px] md:border-t-[14px] border-t-transparent border-l-[14px] md:border-l-[22px] border-l-white border-b-[8px] md:border-b-[14px] border-b-transparent ml-1"></div>
+                  <div className="w-0 h-0 border-t-[8px] md:border-t-[12px] border-t-transparent border-l-[14px] md:border-l-[20px] border-l-current border-b-[8px] md:border-b-[12px] border-b-transparent ml-1"></div>
                 )}
               </button>
               
               <div className="mt-2 flex items-center gap-2">
                 {isPlaying && <EqualizerBars isPlaying={isPlaying} />}
-                <span className="font-black uppercase tracking-wider text-[11px] md:text-sm whitespace-nowrap">
+                <span className={`font-black uppercase tracking-wider text-[11px] md:text-xs whitespace-nowrap ${
+                  uiStyle === 'modern' ? 'text-amber-400' : ''
+                }`}>
                   {isGenerating ? 'جاري التوليد...' : isPlaying ? 'إيقاف | STOP' : 'تشغيل | PLAY'}
                 </span>
               </div>
@@ -2399,33 +2748,36 @@ const App: React.FC = () => {
 
             {/* Right: Active Voice Selector & Configuration System Button */}
             <div className="flex-1 flex flex-col items-end justify-center min-w-0 pl-2">
-               <div className="text-[10px] font-bold uppercase text-gray-500 mb-1 whitespace-nowrap">
-                 المعلق الصوتي ونظام الإعدادات
+               <div className="text-[10px] font-bold uppercase text-gray-400 mb-1 whitespace-nowrap">
+                 المعلق ونظام الإعدادات
                </div>
                <div className="flex items-center gap-2">
                  <button 
                    type="button"
                    onClick={() => openConfig('SETTINGS')}
-                   className="text-xs md:text-sm font-black border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black px-3 py-1.5 shadow-hard-sm transition-all cursor-pointer flex items-center gap-1.5"
-                   title="فتح نافذة الإعدادات والتحكم (Configuration System) لضبط السرعة والطبقة والمشاعر"
+                   className={`text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                     uiStyle === 'modern'
+                       ? 'px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 active:scale-95'
+                       : 'border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black px-3 py-1.5 shadow-hard-sm'
+                   }`}
+                   title="فتح نافذة الإعدادات والتحكم"
                  >
                    <span>⚙️</span>
-                   <span>Configuration System</span>
+                   <span className="hidden sm:inline">الإعدادات</span>
                  </button>
                  <button 
                    type="button"
                    className={`
-                     text-xs md:text-base font-black border-2 px-2.5 py-1 text-right transition-colors max-w-full truncate shadow-hard-sm
-                     focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow
-                     ${currentStyle.id === 'custom' 
-                       ? 'bg-bauhaus-yellow border-bauhaus-black text-bauhaus-black' 
-                       : 'bg-bauhaus-black border-bauhaus-black text-white hover:bg-gray-800'
+                     text-xs md:text-sm font-black transition-all max-w-full truncate cursor-pointer
+                     ${uiStyle === 'modern'
+                       ? 'px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 active:scale-95'
+                       : `border-2 px-2.5 py-1 text-right shadow-hard-sm ${currentStyle.id === 'custom' ? 'bg-bauhaus-yellow border-bauhaus-black text-bauhaus-black' : 'bg-bauhaus-black border-bauhaus-black text-white hover:bg-gray-800'}`
                      }
                    `}
                    onClick={() => openConfig('VOICE')}
                    title="انقر لتغيير صوت المعلق"
                  >
-                   {activeVoiceLabel} 🎙️
+                   🎙️ {activeVoiceLabel}
                  </button>
                </div>
             </div>

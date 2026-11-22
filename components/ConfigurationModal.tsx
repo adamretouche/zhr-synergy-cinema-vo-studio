@@ -128,6 +128,8 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
   const handleSelectVoice = (voiceName: string) => {
     setLocalVoice(voiceName);
+    // Instant apply so clicking a voice immediately selects and activates it
+    onVoiceChange(voiceName);
     const vData = ALL_VOICES.find(v => v.name.toLowerCase() === voiceName.toLowerCase());
     setLocalVoiceSettings(prev => {
       let nextTone = prev.tone;
@@ -349,13 +351,20 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       `}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-5 h-5 flex-shrink-0 border-2 ${isSelected ? 'border-bauhaus-yellow bg-bauhaus-black' : 'border-bauhaus-black bg-white'} rounded-full flex items-center justify-center transition-colors`}>
-                          {isSelected && <div className="w-2.5 h-2.5 bg-bauhaus-yellow rounded-full" />}
+                        <div className={`w-5 h-5 flex-shrink-0 border-2 ${isSelected ? 'border-amber-400 bg-amber-400 text-black' : 'border-bauhaus-black bg-white'} rounded-full flex items-center justify-center transition-colors font-black text-[10px]`}>
+                          {isSelected ? '✓' : ''}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className={`font-bold text-xs truncate ${isSelected ? 'text-bauhaus-yellow' : ''}`}>{voice.name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className={`font-black text-xs truncate ${isSelected ? 'text-amber-300' : ''}`}>{voice.name}</span>
+                            {isSelected && (
+                              <span className="px-1.5 py-0.2 bg-amber-400 text-slate-950 font-black text-[9px] rounded-xs uppercase">
+                                نشط ✓
+                              </span>
+                            )}
+                          </div>
                           <span className={`text-[10px] uppercase ${isSelected ? 'text-gray-300' : 'opacity-70'}`}>
-                            {voice.ssmlGender} • {voice.style}
+                            {voice.ssmlGender === 'FEMALE' ? 'أنثى 👩' : 'رجل 👨'} • {voice.style}
                           </span>
                         </div>
                       </div>
