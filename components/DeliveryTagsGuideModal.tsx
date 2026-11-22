@@ -274,43 +274,43 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 md:p-6 font-sans select-none overflow-y-auto"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/85 backdrop-blur-md p-3 md:p-6 font-sans select-none overflow-y-auto"
       dir="rtl"
       style={{ textAlign: 'right' }}
     >
-      <div className="bg-white border-4 border-bauhaus-black w-full max-w-4xl shadow-2xl p-5 md:p-7 text-right max-h-[94vh] flex flex-col my-auto">
+      <div className="bg-[#1e1e1e] border-4 border-bauhaus-black w-full max-w-4xl shadow-2xl p-5 md:p-7 text-right max-h-[94vh] flex flex-col my-auto text-[#f5f5f4]">
         
         {/* Header */}
         <div className="flex justify-between items-start border-b-4 border-bauhaus-black pb-3 mb-4 flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-2xl">📖</span>
-              <h2 className="text-lg md:text-xl font-black text-bauhaus-black uppercase tracking-tight">
+              <h2 className="text-lg md:text-xl font-black text-yellow-400 uppercase tracking-tight">
                 دليل ومرجع وسوم الإلقاء السريع (Speech Markup Guide)
               </h2>
             </div>
-            <p className="text-xs text-gray-600 font-semibold mt-0.5">
+            <p className="text-xs text-[#a8a29e] font-semibold mt-0.5">
               توجيهات أداء وإخراج صوتي متقدمة لتحويل النص العادي إلى أداء سينمائي وبودكاست حي دون أن تُنطق الوسوم بصوت عالٍ
             </p>
           </div>
           <button 
             type="button"
             onClick={onClose} 
-            className="w-8 h-8 flex items-center justify-center border-2 border-bauhaus-black bg-gray-100 hover:bg-bauhaus-red hover:text-white font-black text-lg cursor-pointer transition-colors"
+            className="w-8 h-8 flex items-center justify-center border-2 border-black bg-[#181818] hover:bg-black text-yellow-400 font-black text-lg cursor-pointer transition-colors"
           >
             ✕
           </button>
         </div>
 
         {/* Info Banner */}
-        <div className="mb-3 p-3 bg-yellow-50 border-2 border-bauhaus-black flex items-center justify-between text-xs font-bold text-bauhaus-black">
+        <div className="mb-3 p-3 bg-[#242424] border-2 border-yellow-400/50 flex items-center justify-between text-xs font-bold text-[#f5f5f4]">
           <div className="flex items-center gap-2">
             <span className="text-lg">💡</span>
             <span>
-              <strong>القاعدة الذهبية:</strong> كافة هذه الوسوم معزولة برمجياً، يفهمها الذكاء الاصطناعي كتعليمات نبرة ووقفات <strong>ولن ينطقها إطلاقاً</strong> في الملف الصوتي!
+              <strong className="text-yellow-400">القاعدة الذهبية:</strong> كافة هذه الوسوم معزولة برمجياً، يفهمها الذكاء الاصطناعي كتعليمات نبرة ووقفات <strong>ولن ينطقها إطلاقاً</strong> في الملف الصوتي!
             </span>
           </div>
-          <span className="text-[10px] bg-black text-yellow-300 px-2 py-0.5 border border-black uppercase font-mono">
+          <span className="text-[10px] bg-yellow-400 text-black px-2 py-0.5 border border-black uppercase font-mono font-black">
             Zero Audio Pollution
           </span>
         </div>
@@ -330,10 +330,10 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-1.5 text-xs font-bold border-2 border-bauhaus-black transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer flex items-center gap-1 ${
                 activeTab === tab.id
-                  ? 'bg-bauhaus-yellow text-bauhaus-black font-black shadow-hard-xs'
-                  : 'bg-white text-gray-700 hover:bg-gray-100'
+                  ? 'bg-yellow-400 text-black font-black border-black shadow-hard-xs'
+                  : 'bg-[#222222] text-[#a8a29e] hover:bg-[#2c2c2c] hover:text-[#f5f5f4] border-[#383838]'
               }`}
             >
               <span>{tab.icon}</span>
@@ -349,13 +349,13 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
             /* Examples View */
             <div className="space-y-4">
               {DEMO_SCRIPTS.map((demo, idx) => (
-                <div key={idx} className="border-3 border-bauhaus-black bg-gray-50 p-4 shadow-sm">
-                  <div className="flex justify-between items-center border-b-2 border-gray-300 pb-2 mb-2">
+                <div key={idx} className="border-3 border-bauhaus-black bg-[#242424] p-4 shadow-sm text-[#f5f5f4]">
+                  <div className="flex justify-between items-center border-b-2 border-[#383838] pb-2 mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-bauhaus-black text-white text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 bg-yellow-400 text-black text-[10px] font-black uppercase">
                         {demo.category}
                       </span>
-                      <h4 className="font-black text-sm text-bauhaus-black">{demo.title}</h4>
+                      <h4 className="font-black text-sm text-yellow-400">{demo.title}</h4>
                     </div>
                     {onInsertSnippet && (
                       <button
@@ -364,13 +364,13 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
                           onInsertSnippet(demo.text);
                           onClose();
                         }}
-                        className="px-3 py-1 bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black font-black text-xs border border-black shadow-xs cursor-pointer transition-all flex items-center gap-1"
+                        className="px-3 py-1 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xs border border-black shadow-xs cursor-pointer transition-all flex items-center gap-1"
                       >
                         <span>📥 إدراج هذا النموذج في المحرر الآن</span>
                       </button>
                     )}
                   </div>
-                  <pre className="p-3 bg-white border border-gray-300 font-sans text-xs leading-relaxed text-gray-800 whitespace-pre-wrap select-text">
+                  <pre className="p-3 bg-[#181818] border border-[#383838] font-sans text-xs leading-relaxed text-[#f5f5f4] whitespace-pre-wrap select-text">
                     {demo.text}
                   </pre>
                 </div>
@@ -382,36 +382,36 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
               {filteredTags.map((item) => (
                 <div 
                   key={item.tag}
-                  className="border-2 border-bauhaus-black p-3 bg-white hover:bg-yellow-50/50 transition-colors flex flex-col justify-between shadow-xs"
+                  className="border-2 border-bauhaus-black p-3 bg-[#242424] hover:border-yellow-400 transition-colors flex flex-col justify-between shadow-xs text-[#f5f5f4]"
                 >
                   <div>
                     <div className="flex justify-between items-start mb-1.5">
                       <div className="flex items-center gap-1.5">
                         <span className="text-base">{item.icon}</span>
-                        <code className="px-1.5 py-0.5 bg-bauhaus-black text-bauhaus-yellow font-mono font-bold text-xs border border-black rounded-xs select-all">
+                        <code className="px-1.5 py-0.5 bg-black text-yellow-400 font-mono font-bold text-xs border border-[#383838] rounded-xs select-all">
                           {item.tag}
                         </code>
                       </div>
-                      <span className="text-[10px] font-bold text-gray-500">{item.label}</span>
+                      <span className="text-[10px] font-bold text-[#a8a29e]">{item.label}</span>
                     </div>
 
-                    <p className="text-[11px] text-gray-700 leading-tight mb-2 font-medium">
+                    <p className="text-[11px] text-[#e5e5e5] leading-tight mb-2 font-medium">
                       {item.desc}
                     </p>
 
-                    <div className="p-2 bg-gray-50 border border-gray-200 rounded-xs mb-2">
-                      <span className="block text-[9px] font-bold text-gray-500 uppercase mb-0.5">مثال عملي:</span>
-                      <p className="text-[11px] font-semibold text-gray-800 italic" dir="rtl">
+                    <div className="p-2 bg-[#181818] border border-[#383838] rounded-xs mb-2">
+                      <span className="block text-[9px] font-bold text-yellow-400 uppercase mb-0.5">مثال عملي:</span>
+                      <p className="text-[11px] font-semibold text-[#f5f5f4] italic" dir="rtl">
                         "{item.example}"
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex gap-2 pt-2 border-t border-gray-200">
+                  <div className="flex gap-2 pt-2 border-t border-[#383838]">
                     <button
                       type="button"
                       onClick={() => onInsertTag(item.tag)}
-                      className="flex-1 py-1 bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black font-black text-[10px] border border-black cursor-pointer transition-all shadow-xs"
+                      className="flex-1 py-1 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-[10px] border border-black cursor-pointer transition-all shadow-xs"
                       title="إدراج هذا الوسم مباشرة في مكان المؤشر في نص السكربت"
                     >
                       + إدراج في النص
@@ -419,7 +419,7 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopy(item.tag)}
-                      className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-[10px] border border-gray-400 cursor-pointer transition-all"
+                      className="px-2.5 py-1 bg-[#181818] hover:bg-[#282828] text-[#f5f5f4] font-bold text-[10px] border border-[#383838] cursor-pointer transition-all"
                       title="نسخ الوسم للحافظة"
                     >
                       {copiedTag === item.tag ? 'تم النسخ ✓' : 'نسخ 📋'}
@@ -434,18 +434,17 @@ export const DeliveryTagsGuideModal: React.FC<DeliveryTagsGuideModalProps> = ({
 
         {/* Footer */}
         <div className="pt-3 mt-3 border-t-4 border-bauhaus-black flex justify-between items-center flex-shrink-0">
-          <span className="text-[11px] text-gray-500 font-bold">
+          <span className="text-[11px] text-[#a8a29e] font-bold">
             يمكنك دمج أكثر من وسم في نفس الفقرة للحصول على أداء درامي متصاعد.
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-bauhaus-black hover:bg-gray-800 text-white font-bold text-xs cursor-pointer transition-all"
+            className="px-5 py-2 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xs cursor-pointer transition-all border-2 border-black"
           >
             إغلاق الدليل ✕
           </button>
         </div>
-
       </div>
     </div>
   );

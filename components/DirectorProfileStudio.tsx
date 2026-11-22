@@ -205,7 +205,7 @@ Say the following transcript verbatim:`;
   };
 
   return (
-    <div dir="rtl" className={`w-full text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#f8fafc] text-black'}`}>
+    <div dir="rtl" className={`w-full text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
       {/* Header Banner */}
       <div className="bg-bauhaus-yellow text-bauhaus-black p-4 border-b-4 border-bauhaus-black flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -227,7 +227,7 @@ Say the following transcript verbatim:`;
             <button
               key={idx}
               onClick={() => handleApplyPreset(p)}
-              className="text-xs font-black bg-white text-black hover:bg-yellow-200 border-2 border-bauhaus-black px-2.5 py-1 transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+              className="text-xs font-black bg-[#181818] text-yellow-400 hover:bg-yellow-400 hover:text-black border-2 border-bauhaus-black px-2.5 py-1 transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
             >
               {p.title.split(':')[0]}
             </button>
@@ -252,36 +252,32 @@ Say the following transcript verbatim:`;
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b-4 border-bauhaus-black">
         {/* Left Column: Scene & Notes Directives (5 Cols) */}
         <div className={`lg:col-span-5 p-4 border-l-0 lg:border-l-4 border-bauhaus-black flex flex-col gap-3 ${
-          isDark ? 'bg-[#121212]' : 'bg-gray-50'
+          isDark ? 'bg-[#121212]' : 'bg-[#222222]'
         }`}>
-          <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-white text-black'}`}>
-            <span className={`font-black text-xs block pb-1 border-b ${isDark ? 'text-yellow-400 border-gray-700' : 'text-black border-gray-200'}`}>
+          <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
+            <span className="font-black text-xs block pb-1 border-b text-yellow-400 border-[#383838]">
               🎭 هوية المعلق والمشهد (Audio Profile & Scene):
             </span>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>اسم الشخصية:</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">اسم الشخصية:</label>
               <input
                 type="text"
                 value={profile.characterName}
                 onChange={(e) => setProfile({ ...profile, characterName: e.target.value })}
-                className={`w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>الصوت المعتمد (Gemini Voice):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">الصوت المعتمد (Gemini Voice):</label>
               <select
                 value={profile.voice}
                 onChange={(e) => setProfile({ ...profile, voice: e.target.value })}
-                className={`w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none cursor-pointer ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
               >
                 {ALL_VOICES.map((v) => (
-                  <option key={v.name} value={v.name.toLowerCase()} className="text-black bg-white">
+                  <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
                     {v.name} ({v.ssmlGender === 'FEMALE' ? 'أنثى' : 'ذكر'} - {v.style})
                   </option>
                 ))}
@@ -289,21 +285,19 @@ Say the following transcript verbatim:`;
             </div>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>بيئة ومكان المشهد (The Scene):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">بيئة ومكان المشهد (The Scene):</label>
               <textarea
                 value={profile.sceneDescription}
                 onChange={(e) => setProfile({ ...profile, sceneDescription: e.target.value })}
                 rows={2}
-                className={`w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
               />
             </div>
           </div>
 
           {/* Director's Notes Tuning */}
-          <div className={`border-2 border-bauhaus-black p-3 space-y-2.5 ${isDark ? 'bg-[#181818] text-white' : 'bg-white text-black'}`}>
-            <span className={`font-black text-xs block pb-1 border-b ${isDark ? 'text-yellow-400 border-gray-700' : 'text-black border-gray-200'}`}>
+          <div className={`border-2 border-bauhaus-black p-3 space-y-2.5 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
+            <span className="font-black text-xs block pb-1 border-b text-yellow-400 border-[#383838]">
               🎬 ملاحظات المخرج الصوتي (Director's Directives):
             </span>
 
@@ -330,48 +324,42 @@ Say the following transcript verbatim:`;
             </div>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>الديناميكية ونبرة الصوت (Dynamics & Style):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">الديناميكية ونبرة الصوت (Dynamics & Style):</label>
               <input
                 type="text"
                 value={profile.style}
                 onChange={(e) => setProfile({ ...profile, style: e.target.value })}
-                className={`w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>السرعة والإيقاع (Pace & Cadence):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">السرعة والإيقاع (Pace & Cadence):</label>
               <input
                 type="text"
                 value={profile.pace}
                 onChange={(e) => setProfile({ ...profile, pace: e.target.value })}
-                className={`w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
             <div>
-              <label className={`block text-[11px] font-bold mb-0.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>اللهجة ومخارج الحروف (Accent):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">اللهجة ومخارج الحروف (Accent):</label>
               <input
                 type="text"
                 value={profile.accent}
                 onChange={(e) => setProfile({ ...profile, accent: e.target.value })}
-                className={`w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                  isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                }`}
+                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
               />
             </div>
           </div>
         </div>
 
         {/* Right Column: Transcript & Engineered Prompt Preview (7 Cols) */}
-        <div className={`lg:col-span-7 p-4 flex flex-col justify-between ${isDark ? 'bg-[#0f0f0f] text-white' : 'bg-white text-black'}`}>
+        <div className={`lg:col-span-7 p-4 flex flex-col justify-between ${isDark ? 'bg-[#0f0f0f] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className={`font-black text-xs ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+              <span className="font-black text-xs text-yellow-400">
                 📜 سكريبت التعليق (Transcript):
               </span>
               <button
@@ -388,19 +376,15 @@ Say the following transcript verbatim:`;
               value={profile.transcript}
               onChange={(e) => setProfile({ ...profile, transcript: e.target.value })}
               rows={6}
-              className={`w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y mb-3 ${
-                isDark ? 'bg-[#121212] text-white' : 'bg-white text-black'
-              }`}
+              className="w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y mb-3 bg-[#181818] text-[#f5f5f4]"
             />
 
             {/* Engineered Prompt Preview */}
-            <div className={`border-2 border-bauhaus-black p-2.5 ${isDark ? 'bg-[#181818]' : 'bg-gray-50'}`}>
-              <span className={`text-[10px] font-bold block mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+            <div className={`border-2 border-bauhaus-black p-2.5 ${isDark ? 'bg-[#181818]' : 'bg-[#262626]'}`}>
+              <span className={`text-[10px] font-bold block mb-1 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                 🔍 معاينة برومبت المخرج الصوتي الهندسي المرسل لـ Gemini API:
               </span>
-              <pre className={`text-[10px] font-mono overflow-x-auto max-h-32 p-2 border whitespace-pre-wrap ${
-                isDark ? 'bg-[#101010] text-yellow-400 border-gray-800' : 'bg-white text-black border-gray-200'
-              }`}>
+              <pre className="text-[10px] font-mono overflow-x-auto max-h-32 p-2 border whitespace-pre-wrap bg-[#141414] text-yellow-400 border-[#383838]">
                 {compileProfilePrompt()}
               </pre>
             </div>
@@ -425,7 +409,7 @@ Say the following transcript verbatim:`;
             </BauhausButton>
 
             {audioUrl && (
-              <div className={`flex items-center gap-2 p-2 border-2 border-bauhaus-black ${isDark ? 'bg-[#1a1a1a]' : 'bg-gray-100'}`}>
+              <div className={`flex items-center gap-2 p-2 border-2 border-bauhaus-black ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
                 <audio src={audioUrl} controls className="h-8 max-w-[200px]" />
                 <a
                   href={audioUrl}

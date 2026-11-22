@@ -110,29 +110,29 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs text-right animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs text-right animate-fadeIn"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-bauhaus-white border-4 border-bauhaus-black shadow-hard flex flex-col max-h-[90vh] overflow-hidden"
+        className="w-full max-w-2xl bg-[#1E1E1E] text-[#F5F5F4] border-4 border-yellow-400 shadow-hard flex flex-col max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b-4 border-bauhaus-black bg-bauhaus-yellow p-4">
+        <div className="flex items-center justify-between border-b-4 border-black bg-yellow-400 p-4 text-black">
           <div className="flex items-center gap-3">
             <span className="text-2xl">📤</span>
             <div>
-              <h2 className="text-lg font-black uppercase tracking-wider text-bauhaus-black">
+              <h2 className="text-lg font-black uppercase tracking-wider text-black">
                 تصدير البريسيتات المخصصة / EXPORT PRESETS
               </h2>
-              <p className="text-xs font-bold text-bauhaus-black/80 mt-0.5">
+              <p className="text-xs font-bold text-black/80 mt-0.5">
                 اختر بريسيت محدد، أو عدة بريسيتات معينة، أو تصدير الكل دفعة واحدة
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center border-2 border-bauhaus-black bg-white hover:bg-bauhaus-red hover:text-white font-black text-lg transition-colors cursor-pointer"
+            className="w-9 h-9 flex items-center justify-center border-2 border-black bg-black text-yellow-400 hover:bg-yellow-300 hover:text-black font-black text-lg transition-colors cursor-pointer"
             title="إغلاق"
           >
             ✕
@@ -140,13 +140,15 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
         </div>
 
         {/* Action Bar (Select All / Deselect All / Counter) */}
-        <div className="p-3 bg-gray-100 border-b-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-2">
+        <div className="p-3 bg-[#242424] border-b-2 border-[#383838] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleSelectAll}
-              className={`px-3 py-1.5 text-xs font-bold border-2 border-bauhaus-black transition-all cursor-pointer ${
-                isAllSelected ? 'bg-bauhaus-black text-white' : 'bg-white hover:bg-yellow-200 text-bauhaus-black'
+              className={`px-3 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer ${
+                isAllSelected 
+                  ? 'bg-yellow-400 text-black border-black font-black' 
+                  : 'bg-[#181818] border-[#383838] hover:border-yellow-400 text-[#F5F5F4]'
               }`}
             >
               ✓ تحديد الكل ({customPresets.length})
@@ -154,23 +156,23 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
             <button
               type="button"
               onClick={handleDeselectAll}
-              className="px-3 py-1.5 text-xs font-bold border-2 border-bauhaus-black bg-white hover:bg-red-100 text-bauhaus-black transition-all cursor-pointer"
+              className="px-3 py-1.5 text-xs font-bold border-2 border-[#383838] bg-[#181818] hover:border-yellow-400 text-stone-300 transition-all cursor-pointer"
             >
               ✕ إلغاء التحديد
             </button>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black px-2.5 py-1 bg-bauhaus-black text-white rounded-xs">
+            <span className="text-xs font-black px-2.5 py-1 bg-yellow-400 text-black rounded-xs">
               المحدد: {selectedIds.size} من {customPresets.length}
             </span>
           </div>
         </div>
 
         {/* Presets List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar bg-[#141414]">
           {customPresets.length === 0 ? (
-            <div className="p-8 text-center text-gray-500 font-bold border-2 border-dashed border-gray-300 bg-white">
+            <div className="p-8 text-center text-stone-400 font-bold border-2 border-dashed border-[#383838] bg-[#1C1C1C]">
               لا توجد بريسيتات مخصصة محفوظة حالياً لتصديرها.
             </div>
           ) : (
@@ -180,15 +182,19 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
                 <div
                   key={preset.id}
                   onClick={() => handleToggleSelect(preset.id)}
-                  className={`flex items-center justify-between p-3 border-2 border-bauhaus-black transition-all cursor-pointer ${
-                    isSelected ? 'bg-amber-50 shadow-xs ring-2 ring-bauhaus-black' : 'bg-white hover:bg-gray-100 opacity-80'
+                  className={`flex items-center justify-between p-3 border-2 transition-all cursor-pointer ${
+                    isSelected 
+                      ? 'bg-[#2A2A2A] border-yellow-400 ring-1 ring-yellow-400/40 text-yellow-400 shadow-sm' 
+                      : 'bg-[#222222] border-[#383838] hover:border-yellow-400/60 text-[#F5F5F4]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {/* Custom Checkbox */}
                     <div
-                      className={`w-6 h-6 flex items-center justify-center border-2 border-bauhaus-black font-black text-sm flex-shrink-0 transition-all ${
-                        isSelected ? 'bg-bauhaus-black text-white' : 'bg-white'
+                      className={`w-6 h-6 flex items-center justify-center border-2 font-black text-sm flex-shrink-0 transition-all ${
+                        isSelected 
+                          ? 'border-yellow-400 bg-yellow-400 text-black' 
+                          : 'border-[#4A4A4A] bg-[#161616]'
                       }`}
                     >
                       {isSelected ? '✓' : ''}
@@ -196,7 +202,7 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
 
                     {/* Icon / Color Preview */}
                     <div
-                      className={`w-9 h-9 flex-shrink-0 flex items-center justify-center border-2 border-bauhaus-black ${getColorClass(
+                      className={`w-9 h-9 flex-shrink-0 flex items-center justify-center border-2 border-yellow-400/40 ${getColorClass(
                         preset.color || 'yellow',
                         false
                       )}`}
@@ -207,14 +213,16 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
                     {/* Preset Info */}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-bauhaus-black truncate">{preset.name}</span>
+                        <span className={`font-bold text-sm truncate ${isSelected ? 'text-yellow-400' : 'text-[#F5F5F4]'}`}>
+                          {preset.name}
+                        </span>
                         {preset.defaultVoice && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-900 border border-blue-800 rounded-xs uppercase">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 bg-[#1C2A38] text-sky-300 border border-sky-500/40 rounded-xs uppercase">
                             🎙️ {preset.defaultVoice}
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-gray-600 truncate mt-0.5">
+                      <p className="text-[11px] text-stone-400 truncate mt-0.5">
                         {preset.description || preset.templateText?.slice(0, 60) || 'بدون وصف'}
                       </p>
                     </div>
@@ -226,7 +234,7 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
                       type="button"
                       onClick={(e) => handleExportSingleDirect(preset, e)}
                       title="تصدير هذا البريسيت بمفرده كملف JSON منفصل"
-                      className="px-2.5 py-1 text-[11px] font-black bg-blue-600 hover:bg-blue-700 text-white border border-bauhaus-black shadow-xs flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-2.5 py-1 text-[11px] font-black bg-[#1E293B] hover:bg-[#334155] text-sky-300 border border-sky-400/50 shadow-xs flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <span>📤</span>
                       <span>تصدير هذا فقط</span>
@@ -239,11 +247,11 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t-4 border-bauhaus-black bg-bauhaus-white flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border-t-4 border-[#383838] bg-[#1E1E1E] flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-gray-200 hover:bg-gray-300 border-2 border-bauhaus-black font-bold text-xs uppercase cursor-pointer"
+            className="px-4 py-2 bg-[#262626] hover:bg-[#333333] border-2 border-[#383838] text-stone-300 font-bold text-xs uppercase cursor-pointer"
           >
             إلغاء / CANCEL
           </button>
@@ -252,7 +260,7 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
             <button
               type="button"
               onClick={handleExportAll}
-              className="px-4 py-2 bg-white hover:bg-yellow-100 border-2 border-bauhaus-black font-black text-xs uppercase tracking-wide flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+              className="px-4 py-2 bg-[#262626] hover:bg-[#333333] hover:text-yellow-400 border-2 border-yellow-400/50 text-[#F5F5F4] font-black text-xs uppercase tracking-wide flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
             >
               <span>📦</span>
               <span>تصدير كل البريسيتات ({customPresets.length})</span>
@@ -262,10 +270,10 @@ export const ExportPresetsModal: React.FC<ExportPresetsModalProps> = ({
               type="button"
               onClick={handleExportSelected}
               disabled={selectedIds.size === 0}
-              className={`px-5 py-2 border-2 border-bauhaus-black font-black text-xs uppercase tracking-wide flex items-center gap-2 shadow-hard-sm transition-all cursor-pointer ${
+              className={`px-5 py-2 border-2 border-black font-black text-xs uppercase tracking-wide flex items-center gap-2 shadow-hard-sm transition-all cursor-pointer ${
                 selectedIds.size > 0
-                  ? 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black'
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed opacity-60'
+                  ? 'bg-yellow-400 hover:bg-yellow-300 text-black'
+                  : 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed opacity-60'
               }`}
             >
               <span>📤</span>

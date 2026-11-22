@@ -243,7 +243,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
           ${
             isDark
               ? 'bg-[#0a0a0a] border-yellow-500/40 text-white shadow-[0_20px_60px_rgba(0,0,0,0.9)]'
-              : 'bg-white border-black text-black shadow-hard'
+              : 'bg-[#1e1e1e] border-yellow-500/40 text-[#f5f5f4] shadow-2xl'
           }
         `}
       >
@@ -252,7 +252,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
           className={`p-3.5 sm:p-4 flex justify-between items-center flex-shrink-0 border-b ${
             isDark
               ? 'bg-[#121212] border-yellow-500/30 text-yellow-400'
-              : 'bg-yellow-400 border-black text-black'
+              : 'bg-[#181818] border-yellow-500/30 text-yellow-400'
           }`}
         >
           <div className="flex items-center gap-3">
@@ -263,11 +263,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             {hasChanges && (
               <button
                 onClick={handleApply}
-                className={`px-3 py-1 font-black uppercase text-xs rounded transition-all cursor-pointer ${
-                  isDark
-                    ? 'bg-yellow-400 text-black hover:bg-yellow-300'
-                    : 'bg-black text-yellow-400 hover:bg-gray-800'
-                }`}
+                className="px-3 py-1 font-black uppercase text-xs rounded transition-all cursor-pointer bg-yellow-400 text-black hover:bg-yellow-300"
               >
                 حفظ التغييرات ✓
               </button>
@@ -281,7 +277,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               ${
                 isDark
                   ? 'bg-[#1e1e1e] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                  : 'bg-white border-black text-black hover:bg-black hover:text-white'
+                  : 'bg-[#262626] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black'
               }
             `}
             aria-label="Close configuration"
@@ -293,7 +289,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         {/* Navigation Tabs Bar */}
         <div
           className={`flex justify-between items-center border-b flex-shrink-0 overflow-x-auto no-scrollbar ${
-            isDark ? 'bg-[#111111] border-white/10' : 'bg-gray-100 border-black'
+            isDark ? 'bg-[#111111] border-white/10' : 'bg-[#181818] border-[#333333]'
           }`}
         >
           <div className="flex">
@@ -312,12 +308,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                     px-4 sm:px-6 py-2.5 sm:py-3 font-black text-xs sm:text-sm uppercase transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5
                     ${
                       isActive
-                        ? isDark
-                          ? 'bg-yellow-400 text-black border-b-2 border-yellow-400 shadow-sm'
-                          : 'bg-black text-white border-b-4 border-yellow-400'
+                        ? 'bg-yellow-400 text-black border-b-2 border-yellow-400 shadow-sm font-black'
                         : isDark
                         ? 'text-gray-300 hover:text-yellow-400 hover:bg-white/5'
-                        : 'text-black hover:bg-yellow-100'
+                        : 'text-[#a8a29e] hover:text-yellow-400 hover:bg-[#282828]'
                     }
                   `}
                 >
@@ -351,7 +345,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         {/* Tab Content Body */}
         <div
           className={`p-4 sm:p-6 md:p-8 flex-1 overflow-y-auto min-h-0 custom-scrollbar ${
-            isDark ? 'bg-[#0a0a0a] text-white' : 'bg-[#fafafa] text-black'
+            isDark ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'
           }`}
         >
           {/* TAB 1: SPEAKER VOICE SELECTION */}
@@ -360,16 +354,16 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               <div className="mb-4 sm:mb-6">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                   <div>
-                    <h3 className={`text-lg sm:text-xl font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                    <h3 className={`text-lg sm:text-xl font-black uppercase ${isDark ? 'text-yellow-400' : 'text-yellow-400'}`}>
                       اختر صوت المعلق (Select Speaker Voice)
                     </h3>
-                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                       انقر على أي صوت لتحديده وتفعيله فورياً
                     </p>
                   </div>
                   <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
                     <div className="flex items-center gap-2">
-                      <label htmlFor="gender-filter" className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                      <label htmlFor="gender-filter" className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>
                         التصفية:
                       </label>
                       <select
@@ -379,28 +373,28 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                           ${
                             isDark
                               ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
-                              : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                              : 'bg-[#181818] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                           }
                         `}
                         value={filterGender}
                         onChange={e => setFilterGender(e.target.value)}
                       >
-                        <option value="ALL" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        <option value="ALL" className={isDark ? 'bg-black text-white' : 'bg-[#181818] text-[#f5f5f4]'}>
                           كافة الأصوات (All Genders)
                         </option>
-                        <option value="MALE" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        <option value="MALE" className={isDark ? 'bg-black text-white' : 'bg-[#181818] text-[#f5f5f4]'}>
                           رجال (Male)
                         </option>
-                        <option value="FEMALE" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        <option value="FEMALE" className={isDark ? 'bg-black text-white' : 'bg-[#181818] text-[#f5f5f4]'}>
                           نساء (Female)
                         </option>
                       </select>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className={`text-xs font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>الصوت النشط:</span>
+                      <span className={`text-xs font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>الصوت النشط:</span>
                       <span className={`px-2.5 py-0.5 font-mono font-black text-xs rounded border ${
-                        isDark ? 'bg-yellow-400 text-black border-yellow-400' : 'bg-black text-yellow-400 border-black'
+                        isDark ? 'bg-yellow-400 text-black border-yellow-400' : 'bg-yellow-400 text-black border-yellow-400'
                       }`}>
                         {localVoice} 🎙️
                       </span>
@@ -432,10 +426,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                           isSelected
                             ? isDark
                               ? 'bg-yellow-400/15 border-yellow-400 ring-2 ring-yellow-400/50 shadow-md'
-                              : 'bg-yellow-100 border-black ring-2 ring-black shadow-md'
+                              : 'bg-[#2a2a2a] border-yellow-400 ring-2 ring-yellow-400/50 shadow-md'
                             : isDark
                             ? 'bg-[#121212] border-white/10 hover:border-yellow-500/50 hover:bg-[#181818]'
-                            : 'bg-white border-gray-300 hover:border-black hover:bg-yellow-50'
+                            : 'bg-[#222222] border-[#383838] hover:border-yellow-500/50 hover:bg-[#262626]'
                         }
                       `}
                     >
@@ -446,7 +440,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                               ? 'bg-yellow-400 text-black border-yellow-400'
                               : isDark
                               ? 'border-gray-500 bg-black text-transparent'
-                              : 'border-black bg-white text-transparent'
+                              : 'border-[#555] bg-[#181818] text-transparent'
                           }`}
                         >
                           {isSelected ? '✓' : ''}
@@ -455,25 +449,21 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                           <div className="flex items-center gap-1.5">
                             <span className={`font-black text-xs sm:text-sm truncate ${
                               isSelected
-                                ? isDark
-                                  ? 'text-yellow-400'
-                                  : 'text-black'
+                                ? 'text-yellow-400'
                                 : isDark
                                 ? 'text-white'
-                                : 'text-black'
+                                : 'text-[#f5f5f4]'
                             }`}>
                               {voice.name}
                             </span>
                             {isSelected && (
-                              <span className={`px-1.5 py-0.2 font-black text-[9px] rounded uppercase ${
-                                isDark ? 'bg-yellow-400 text-black' : 'bg-black text-yellow-400'
-                              }`}>
+                              <span className="px-1.5 py-0.2 font-black text-[9px] rounded uppercase bg-yellow-400 text-black">
                                 نشط ✓
                               </span>
                             )}
                           </div>
                           <span className={`text-[10px] uppercase font-bold mt-0.5 ${
-                            isSelected ? (isDark ? 'text-yellow-300' : 'text-gray-900') : (isDark ? 'text-gray-400' : 'text-gray-600')
+                            isSelected ? (isDark ? 'text-yellow-300' : 'text-yellow-400/90') : (isDark ? 'text-gray-400' : 'text-[#a8a29e]')
                           }`}>
                             {voice.ssmlGender === 'FEMALE' ? 'أنثى 👩' : 'رجل 👨'} • {voice.style}
                           </span>
@@ -493,7 +483,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                               ? 'bg-red-600 text-white border-red-600 animate-pulse'
                               : isDark
                               ? 'bg-[#1e1e1e] text-yellow-400 border-white/20 hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
-                              : 'bg-white text-black border-black hover:bg-yellow-400'
+                              : 'bg-[#181818] text-yellow-400 border-[#383838] hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
                           }`}
                           title="استماع فوري مجاني لنبرة هذا الصوت"
                         >
@@ -515,15 +505,15 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border ${
                   isDark
                     ? 'bg-[#121212] border-yellow-500/30 text-white'
-                    : 'bg-white border-black text-black'
+                    : 'bg-[#242424] border-[#383838] text-[#f5f5f4]'
                 }`}
               >
                 <div>
-                  <h3 className={`text-base sm:text-lg font-black uppercase flex items-center gap-2 ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                  <h3 className={`text-base sm:text-lg font-black uppercase flex items-center gap-2 ${isDark ? 'text-yellow-400' : 'text-yellow-400'}`}>
                     <span>🎛️</span>
                     <span>Voice Controls & Tuning / لوحة التحكم بالصوت</span>
                   </h3>
-                  <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                     التحكم بسرعة الإلقاء، طبقة الصوت، والنبرة التعبيرية
                   </p>
                 </div>
@@ -544,7 +534,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                   className={`px-3.5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                     isDark
                       ? 'bg-[#1a1a1a] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                      : 'bg-white border-black text-black hover:bg-yellow-400'
+                      : 'bg-[#181818] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
                   }`}
                   title="استعادة كافة الإعدادات إلى القيم الافتراضية"
                 >
@@ -557,11 +547,11 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 {/* Tone & Speed Adjustments */}
                 <div
                   className={`p-4 rounded-xl border space-y-5 ${
-                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-white border-black text-black'
+                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-[#242424] border-[#383838] text-[#f5f5f4]'
                   }`}
                 >
                   <h4 className={`text-sm font-black uppercase tracking-wider pb-1 border-b ${
-                    isDark ? 'text-yellow-400 border-white/10' : 'text-black border-black'
+                    isDark ? 'text-yellow-400 border-white/10' : 'text-yellow-400 border-[#383838]'
                   }`}>
                     ضبط النبرة والسرعة (Tone & Speed)
                   </h4>
@@ -571,10 +561,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
                         <span>Pitch / طبقة الصوت</span>
-                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 0)</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>(الافتراضي: 0)</span>
                       </label>
                       <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
-                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-yellow-400 text-black'
                       }`}>
                         {localVoiceSettings.pitch}
                       </span>
@@ -584,7 +574,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       min="-20"
                       max="20"
                       step="1"
-                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-[#181818]"
                       value={localVoiceSettings.pitch}
                       onChange={e => updateVoiceSetting('pitch', parseInt(e.target.value))}
                     />
@@ -595,10 +585,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
                         <span>Speaking Speed / سرعة الإلقاء</span>
-                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 1.00x)</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>(الافتراضي: 1.00x)</span>
                       </label>
                       <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
-                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-yellow-400 text-black'
                       }`}>
                         {localVoiceSettings.speed.toFixed(2)}x
                       </span>
@@ -608,12 +598,12 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       min="0.5"
                       max="2.0"
                       step="0.05"
-                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-[#181818]"
                       value={localVoiceSettings.speed}
                       onChange={e => updateVoiceSetting('speed', parseFloat(e.target.value))}
                     />
                     <div className={`flex justify-between text-[10px] font-bold uppercase mt-1 ${
-                      isDark ? 'text-gray-400' : 'text-gray-600'
+                      isDark ? 'text-gray-400' : 'text-[#a8a29e]'
                     }`}>
                       <span>0.5x (بطيء جداً)</span>
                       <span>1.0x (طبيعي)</span>
@@ -636,12 +626,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                             onClick={() => updateVoiceSetting('speed', p.val)}
                             className={`px-2 py-0.5 text-[10px] font-bold rounded border transition-all cursor-pointer ${
                               isCurrent
-                                ? isDark
-                                  ? 'bg-yellow-400 text-black border-yellow-400 font-black'
-                                  : 'bg-black text-white border-black font-black'
+                                ? 'bg-yellow-400 text-black border-yellow-400 font-black'
                                 : isDark
                                 ? 'bg-[#181818] border-white/20 text-gray-200 hover:border-yellow-400'
-                                : 'bg-white border-gray-400 text-black hover:bg-yellow-100'
+                                : 'bg-[#181818] border-[#383838] text-[#f5f5f4] hover:border-yellow-400'
                             }`}
                           >
                             {p.label}
@@ -656,10 +644,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
                         <span>Intensity / الشدة والحماس</span>
-                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 50%)</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>(الافتراضي: 50%)</span>
                       </label>
                       <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
-                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-yellow-400 text-black'
                       }`}>
                         {localVoiceSettings.intensity}%
                       </span>
@@ -669,7 +657,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       min="0"
                       max="100"
                       step="1"
-                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-[#181818]"
                       value={localVoiceSettings.intensity}
                       onChange={e => updateVoiceSetting('intensity', parseInt(e.target.value))}
                     />
@@ -679,7 +667,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                   <div>
                     <label className="block text-xs sm:text-sm font-bold uppercase mb-2 flex items-center justify-between">
                       <span>Overall Voice Style / النمط العام</span>
-                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: Natural)</span>
+                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>(الافتراضي: Natural)</span>
                     </label>
                     <select
                       className={`
@@ -687,25 +675,25 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
-                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                         }
                       `}
                       value={localVoiceSettings.style}
                       onChange={e => updateVoiceSetting('style', e.target.value)}
                     >
-                      <option value="natural" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="natural" className="bg-[#181818] text-[#f5f5f4]">
                         Natural (طبيعي بشري)
                       </option>
-                      <option value="cinematic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="cinematic" className="bg-[#181818] text-[#f5f5f4]">
                         Cinematic (سينمائي ملحمي)
                       </option>
-                      <option value="dramatic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="dramatic" className="bg-[#181818] text-[#f5f5f4]">
                         Dramatic (درامي معبّر)
                       </option>
-                      <option value="documentary" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="documentary" className="bg-[#181818] text-[#f5f5f4]">
                         Documentary (وثائقي رزين)
                       </option>
-                      <option value="newscast" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="newscast" className="bg-[#181818] text-[#f5f5f4]">
                         Newscast (إخباري واضح)
                       </option>
                     </select>
@@ -715,11 +703,11 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 {/* Tone & Purpose Characteristics */}
                 <div
                   className={`p-4 rounded-xl border space-y-5 ${
-                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-white border-black text-black'
+                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-[#242424] border-[#383838] text-[#f5f5f4]'
                   }`}
                 >
                   <h4 className={`text-sm font-black uppercase tracking-wider pb-1 border-b ${
-                    isDark ? 'text-yellow-400 border-white/10' : 'text-black border-black'
+                    isDark ? 'text-yellow-400 border-white/10' : 'text-yellow-400 border-[#383838]'
                   }`}>
                     خصائص الأداء والهدف (Tone & Purpose)
                   </h4>
@@ -728,7 +716,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                   <div>
                     <label className="block text-xs sm:text-sm font-bold uppercase mb-2 flex items-center justify-between">
                       <span>Voice Tone / نبرة الصوت</span>
-                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: Warm)</span>
+                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>(الافتراضي: Warm)</span>
                     </label>
                     <select
                       className={`
@@ -736,28 +724,28 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
-                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                         }
                       `}
                       value={localVoiceSettings.tone}
                       onChange={e => updateVoiceSetting('tone', e.target.value)}
                     >
-                      <option value="warm" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="warm" className="bg-[#181818] text-[#f5f5f4]">
                         Warm (دافئ وإنساني)
                       </option>
-                      <option value="deep" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="deep" className="bg-[#181818] text-[#f5f5f4]">
                         Deep (رخيم وعميق)
                       </option>
-                      <option value="sharp" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="sharp" className="bg-[#181818] text-[#f5f5f4]">
                         Sharp (حاسم وحاد)
                       </option>
-                      <option value="youthful" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="youthful" className="bg-[#181818] text-[#f5f5f4]">
                         Youthful (شبابي حيوي)
                       </option>
-                      <option value="mature" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="mature" className="bg-[#181818] text-[#f5f5f4]">
                         Mature (ناضج ووقور)
                       </option>
-                      <option value="authoritative" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="authoritative" className="bg-[#181818] text-[#f5f5f4]">
                         Authoritative (سلطوي وموثوق)
                       </option>
                     </select>
@@ -775,7 +763,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
-                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
                         }
                       `}
                       placeholder="e.g., Modern Standard Arabic, Egyptian, British..."
@@ -795,25 +783,25 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
-                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                         }
                       `}
                       value={localVoiceSettings.purpose}
                       onChange={e => updateVoiceSetting('purpose', e.target.value)}
                     >
-                      <option value="storytelling" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="storytelling" className="bg-[#181818] text-[#f5f5f4]">
                         Storytelling (رواية وسرد)
                       </option>
-                      <option value="advertisement" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="advertisement" className="bg-[#181818] text-[#f5f5f4]">
                         Advertisement (إعلانات تجارية)
                       </option>
-                      <option value="social media" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="social media" className="bg-[#181818] text-[#f5f5f4]">
                         Social Media Content (ريلز وسوشيال)
                       </option>
-                      <option value="cinematic narration" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="cinematic narration" className="bg-[#181818] text-[#f5f5f4]">
                         Cinematic Narration (تعليق سينمائي فخم)
                       </option>
-                      <option value="podcast" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="podcast" className="bg-[#181818] text-[#f5f5f4]">
                         Podcast (بودكاست وحوار)
                       </option>
                     </select>
@@ -828,26 +816,22 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             <div className="space-y-6" dir="rtl">
               <div
                 className={`p-5 rounded-xl border space-y-5 ${
-                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-white border-black text-black'
+                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-[#242424] border-[#383838] text-[#f5f5f4]'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
                   <div>
-                    <h3 className={`text-base sm:text-lg font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                    <h3 className="text-base sm:text-lg font-black uppercase text-yellow-400">
                       🎭 Emotion & Expression System / نظام المشاعر والتعبير
                     </h3>
-                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                       تطبيق المشاعر الذكية لتوجيه الأداء الصوتي بشكل إنساني واقعي
                     </p>
                   </div>
                   <button
                     onClick={onAnalyzeEmotion}
                     disabled={isAnalyzingEmotion}
-                    className={`px-4 py-2 font-black uppercase text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
-                      isDark
-                        ? 'bg-yellow-400 text-black hover:bg-yellow-300'
-                        : 'bg-black text-yellow-400 hover:bg-gray-800'
-                    }`}
+                    className="px-4 py-2 font-black uppercase text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 bg-yellow-400 text-black hover:bg-yellow-300"
                   >
                     <span>{isAnalyzingEmotion ? '⏳' : '✨'}</span>
                     <span>{isAnalyzingEmotion ? 'جاري التحليل...' : 'تحليل المشاعر تلقائياً'}</span>
@@ -866,14 +850,14 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
-                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
                         }
                       `}
                       placeholder="e.g., Excited, Somber, Urgent, حماسي، فخور..."
                       value={localEmotionSettings.manualEmotion || ''}
                       onChange={e => updateEmotionSetting('manualEmotion', e.target.value)}
                     />
-                    <p className={`text-[10px] mt-1.5 font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <p className={`text-[10px] mt-1.5 font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                       يمكنك كتابة المشاعر يدوياً لتوجيه نبرة الذكاء الاصطناعي بدقة.
                     </p>
                   </div>
@@ -888,25 +872,25 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
-                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                         }
                       `}
                       value={localEmotionSettings.emotionalStyle}
                       onChange={e => updateEmotionSetting('emotionalStyle', e.target.value)}
                     >
-                      <option value="natural" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="natural" className="bg-[#181818] text-[#f5f5f4]">
                         Natural (طبيعي متزن)
                       </option>
-                      <option value="cinematic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="cinematic" className="bg-[#181818] text-[#f5f5f4]">
                         Cinematic (سينمائي فخم)
                       </option>
-                      <option value="dramatic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="dramatic" className="bg-[#181818] text-[#f5f5f4]">
                         Dramatic (درامي مؤثر)
                       </option>
-                      <option value="calm" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="calm" className="bg-[#181818] text-[#f5f5f4]">
                         Calm (هادئ ومطمئن)
                       </option>
-                      <option value="intense" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                      <option value="intense" className="bg-[#181818] text-[#f5f5f4]">
                         Intense (قوي ومشتعل)
                       </option>
                     </select>
@@ -921,15 +905,15 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             <div className="space-y-6" dir="rtl">
               <div
                 className={`p-5 rounded-xl border space-y-5 ${
-                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-white border-black text-black'
+                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-[#242424] border-[#383838] text-[#f5f5f4]'
                 }`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                  <h3 className={`text-base sm:text-lg font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                  <h3 className="text-base sm:text-lg font-black uppercase text-yellow-400">
                     🔑 Gemini API Key Integration / مفتاح Google Gemini
                   </h3>
                   <div className="flex items-center gap-3">
-                    <span className={`text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                    <span className={`text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>
                       {useCustomApiKey ? 'المفتاح الخاص نشط' : 'المفتاح الافتراضي نشط'}
                     </span>
                     <button
@@ -940,7 +924,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                           ? 'bg-yellow-400 border-yellow-400'
                           : isDark
                           ? 'bg-gray-800 border-gray-600'
-                          : 'bg-gray-300 border-gray-400'
+                          : 'bg-[#181818] border-[#383838]'
                       }`}
                     >
                       <div
@@ -958,16 +942,10 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 <div
                   className={`p-4 rounded-xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-3 ${
                     apiHealth === 'CONNECTED'
-                      ? isDark
-                        ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                        : 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                      ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
                       : apiHealth === 'DISCONNECTED'
-                      ? isDark
-                        ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
-                        : 'bg-rose-50 border-rose-500 text-rose-900'
-                      : isDark
-                      ? 'bg-yellow-950/30 border-yellow-500/40 text-yellow-300'
-                      : 'bg-yellow-50 border-yellow-500 text-yellow-900'
+                      ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                      : 'bg-yellow-950/30 border-yellow-500/40 text-yellow-300'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -993,7 +971,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg border transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
                         isDark
                           ? 'bg-black border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                          : 'bg-white border-black text-black hover:bg-black hover:text-white'
+                          : 'bg-[#181818] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
                       }`}
                     >
                       🔄 إعادة فحص الاتصال
@@ -1003,7 +981,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
                 {/* API Key Input Box */}
                 <div className="space-y-3">
-                  <label htmlFor="api-key-input" className={`block text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                  <label htmlFor="api-key-input" className={`block text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>
                     Gemini API Key (يبدأ بـ AIza...)
                   </label>
                   <div className="relative">
@@ -1015,7 +993,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         ${
                           isDark
                             ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
-                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                            : 'bg-[#181818] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
                         }
                       `}
                       placeholder="AIzaSy..."
@@ -1028,7 +1006,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                       type="button"
                       onClick={() => setShowKey(!showKey)}
                       className={`absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 text-[10px] font-bold rounded border cursor-pointer ${
-                        isDark ? 'bg-black border-white/20 text-gray-300' : 'bg-gray-100 border-black text-black'
+                        isDark ? 'bg-black border-white/20 text-gray-300' : 'bg-[#222222] border-[#383838] text-[#f5f5f4]'
                       }`}
                     >
                       {showKey ? 'إخفاء' : 'إظهار'}
@@ -1064,7 +1042,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                           setSaveStatusMessage(null);
                         }}
                         className={`px-4 py-2 font-bold text-xs rounded-lg border transition-all cursor-pointer ${
-                          isDark ? 'bg-[#1e1e1e] border-white/20 text-gray-300 hover:text-white' : 'bg-white border-black text-black hover:bg-gray-100'
+                          isDark ? 'bg-[#1e1e1e] border-white/20 text-gray-300 hover:text-white' : 'bg-[#1e1e1e] border-[#383838] text-[#f5f5f4] hover:text-white'
                         }`}
                       >
                         مسح
@@ -1076,7 +1054,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         className={`px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer shadow-sm active:scale-95 ${
                           isDark
                             ? 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
-                            : 'bg-black border-black text-yellow-400 hover:bg-gray-800'
+                            : 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
                         }`}
                       >
                         {isSavingKey ? 'جاري الفحص والتفعيل...' : '💾 حفظ وتفعيل المفتاح الآن'}
@@ -1092,7 +1070,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         {/* Modal Footer */}
         <div
           className={`p-3.5 sm:p-4 border-t flex flex-col sm:flex-row justify-between items-center gap-3 flex-shrink-0 ${
-            isDark ? 'bg-[#121212] border-yellow-500/20 text-white' : 'bg-white border-black text-black'
+            isDark ? 'bg-[#121212] border-yellow-500/20 text-white' : 'bg-[#181818] border-[#383838] text-[#f5f5f4]'
           }`}
           dir="rtl"
         >
@@ -1108,7 +1086,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               type="button"
               onClick={onClose}
               className={`px-4 py-2 text-xs sm:text-sm font-bold uppercase transition-colors cursor-pointer ${
-                isDark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-black'
+                isDark ? 'text-gray-400 hover:text-white' : 'text-[#a8a29e] hover:text-white'
               }`}
             >
               إلغاء / Cancel
@@ -1119,11 +1097,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 handleApply();
                 onClose();
               }}
-              className={`px-6 py-2.5 font-black text-xs sm:text-sm uppercase rounded-lg shadow-sm transition-all cursor-pointer active:scale-95 ${
-                isDark
-                  ? 'bg-yellow-400 hover:bg-yellow-300 text-black'
-                  : 'bg-black hover:bg-gray-800 text-yellow-400'
-              }`}
+              className="px-6 py-2.5 font-black text-xs sm:text-sm uppercase rounded-lg shadow-sm transition-all cursor-pointer active:scale-95 bg-yellow-400 hover:bg-yellow-300 text-black"
             >
               💾 حفظ وتطبيق الإعدادات
             </button>

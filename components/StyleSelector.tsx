@@ -74,10 +74,10 @@ const StyleButton: React.FC<StyleButtonProps> = ({
           ${isSelected 
             ? isDark
               ? 'bg-[#121212] border-2 border-yellow-400 ring-1 ring-yellow-400/50 shadow-md' 
-              : 'bg-yellow-50 border-2 border-yellow-500 ring-1 ring-yellow-400 shadow-sm'
+              : 'bg-[#2a2a2a] border-2 border-yellow-400 ring-1 ring-yellow-400/40 shadow-sm'
             : isDark
             ? 'bg-[#0d0d0d] border border-white/10 hover:border-yellow-500/50 hover:bg-[#141414]'
-            : 'bg-white border border-gray-200 hover:border-yellow-400 hover:bg-yellow-50/50 shadow-xs'
+            : 'bg-[#222222] border border-[#383838] hover:border-yellow-400 hover:bg-[#282828] shadow-xs'
           }
         `}
       >
@@ -88,7 +88,7 @@ const StyleButton: React.FC<StyleButtonProps> = ({
               ? 'bg-yellow-400 text-black border-yellow-400 font-black' 
               : isDark
               ? 'bg-[#1e1e1e] text-white border-white/10'
-              : 'bg-gray-100 text-black border-gray-300'
+              : 'bg-[#181818] text-[#f5f5f4] border-[#383838]'
             }
           `}>
             {effectiveAvatarSrc && !imgError ? (
@@ -106,8 +106,8 @@ const StyleButton: React.FC<StyleButtonProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`font-black text-xs truncate ${
                 isSelected 
-                  ? isDark ? 'text-yellow-400' : 'text-black' 
-                  : isDark ? 'text-white' : 'text-black'
+                  ? 'text-yellow-400' 
+                  : isDark ? 'text-white' : 'text-[#f5f5f4]'
               }`}>
                 {style.name}
               </span>
@@ -116,15 +116,15 @@ const StyleButton: React.FC<StyleButtonProps> = ({
               {style.defaultVoice && (
                 <span className={`text-[10px] font-mono font-bold ${
                   isSelected
-                    ? isDark ? 'text-gray-300' : 'text-gray-800'
-                    : isDark ? 'text-gray-400' : 'text-gray-600'
+                    ? 'text-yellow-200/90'
+                    : isDark ? 'text-gray-400' : 'text-[#a8a29e]'
                 }`}>
                   🎙️ {style.defaultVoice}
                 </span>
               )}
               {style.isCustom && (
                 <span className={`text-[9px] font-black px-1.5 py-0.2 rounded ${
-                  isDark ? 'bg-yellow-400/20 text-yellow-400 border border-yellow-500/30' : 'bg-black text-yellow-400'
+                  isDark ? 'bg-yellow-400/20 text-yellow-400 border border-yellow-500/30' : 'bg-yellow-400/20 text-yellow-400 border border-yellow-500/40'
                 }`}>
                   مخصص
                 </span>
@@ -145,7 +145,7 @@ const StyleButton: React.FC<StyleButtonProps> = ({
               className={`w-6 h-6 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer border ${
                 isDark
                   ? 'bg-yellow-400/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                  : 'bg-white border-gray-300 text-black hover:bg-yellow-400 hover:border-black'
+                  : 'bg-[#1e1e1e] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
               }`}
             >
               📤
@@ -161,7 +161,7 @@ const StyleButton: React.FC<StyleButtonProps> = ({
               className={`w-6 h-6 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer border ${
                 isDark
                   ? 'bg-yellow-400/10 border-yellow-500/30 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                  : 'bg-white border-gray-300 text-black hover:bg-yellow-400 hover:border-black'
+                  : 'bg-[#1e1e1e] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
               }`}
             >
               ✏️
@@ -177,14 +177,14 @@ const StyleButton: React.FC<StyleButtonProps> = ({
               className={`w-6 h-6 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer border ${
                 isDark
                   ? 'bg-yellow-400/10 border-yellow-500/30 text-yellow-400 hover:bg-black hover:text-yellow-400'
-                  : 'bg-white border-gray-300 text-black hover:bg-black hover:text-yellow-400 hover:border-black'
+                  : 'bg-[#1e1e1e] border-[#383838] text-yellow-400 hover:bg-black hover:text-yellow-400 hover:border-yellow-400'
               }`}
             >
               ✕
             </button>
           )}
           {isSelected && (
-            <div className={`w-2.5 h-2.5 rounded-full mr-1 ${isDark ? 'bg-yellow-400 ring-2 ring-yellow-400/40 animate-pulse' : 'bg-black ring-2 ring-yellow-400'}`}></div>
+            <div className="w-2.5 h-2.5 rounded-full mr-1 bg-yellow-400 ring-2 ring-yellow-400/40 animate-pulse"></div>
           )}
         </div>
       </div>
@@ -198,12 +198,10 @@ const StyleButton: React.FC<StyleButtonProps> = ({
       className={`
         group relative flex items-center justify-between p-3.5 text-right border-b-2 transition-all cursor-pointer select-none
         ${isSelected 
-          ? isDark
-            ? 'bg-yellow-400 text-black border-yellow-400 font-black'
-            : 'bg-black text-white border-black font-black'
+          ? 'bg-yellow-400 text-black border-yellow-400 font-black'
           : isDark
           ? 'bg-[#121212] border-white/10 text-white hover:bg-[#1a1a1a]'
-          : 'bg-white border-black text-black hover:bg-yellow-100'
+          : 'bg-[#222222] border-[#383838] text-[#f5f5f4] hover:bg-[#2a2a2a] hover:text-yellow-400'
         }
       `}
     >
@@ -211,12 +209,10 @@ const StyleButton: React.FC<StyleButtonProps> = ({
         <div className={`
           w-9 h-9 flex-shrink-0 flex items-center justify-center border-2 overflow-hidden
           ${isSelected 
-            ? isDark
-              ? 'bg-black text-yellow-400 border-black'
-              : 'bg-yellow-400 text-black border-black'
+            ? 'bg-black text-yellow-400 border-black'
             : isDark
             ? 'bg-black text-white border-white/20'
-            : 'bg-white text-black border-black'
+            : 'bg-[#181818] text-[#f5f5f4] border-[#383838]'
           }
         `}>
           {effectiveAvatarSrc && !imgError ? (
@@ -392,7 +388,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
   return (
     <div 
       className={`flex flex-col h-full transition-colors select-none text-right ${
-        isDark ? 'bg-[#0a0a0a] text-white' : 'bg-[#f7f7f7] text-black'
+        isDark ? 'bg-[#0a0a0a] text-white' : 'bg-[#1a1a1a] text-[#f5f5f4]'
       }`} 
       dir="rtl"
     >
@@ -402,10 +398,10 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
           uiStyle === 'modern'
             ? isDark
               ? 'bg-[#0e0e0e] border-white/10'
-              : 'bg-white border-gray-200'
+              : 'bg-[#202020] border-[#2e2e2e]'
             : isDark
             ? 'bg-[#121212] border-yellow-500/30'
-            : 'bg-yellow-50 border-black border-b-4'
+            : 'bg-[#222222] border-yellow-500/30'
         }`}
       >
         {onSaveCurrentAsPreset && (
@@ -414,11 +410,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
             onClick={onSaveCurrentAsPreset}
             className={`w-full py-2 px-3 font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-sm ${
               uiStyle === 'modern' ? 'rounded-xl' : 'rounded-xs border-2 border-black'
-            } ${
-              isDark
-                ? 'bg-yellow-400 hover:bg-yellow-300 text-black'
-                : 'bg-yellow-400 hover:bg-yellow-300 text-black'
-            }`}
+            } bg-yellow-400 hover:bg-yellow-300 text-black`}
           >
             <span>💾</span>
             <span>+ حفظ كـ بريسيت مخصص</span>
@@ -435,7 +427,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
             } ${
               isDark
                 ? 'bg-[#181818] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                : 'bg-white border-black text-black hover:bg-yellow-100'
+                : 'bg-[#262626] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
             }`}
           >
             <span>✏️</span>
@@ -455,7 +447,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
             } ${
               isDark
                 ? 'bg-[#161616] border-white/15 text-white placeholder-gray-500 focus:border-yellow-400'
-                : 'bg-white border-gray-300 text-black placeholder-gray-400 focus:border-black'
+                : 'bg-[#262626] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
             }`}
           />
           {searchQuery && (
@@ -480,7 +472,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
               ${
                 isDark
                   ? 'bg-[#161616] border-white/20 text-yellow-400 hover:border-yellow-400'
-                  : 'bg-white border-black text-black hover:bg-yellow-50'
+                  : 'bg-[#262626] border-[#3a3a3a] text-yellow-400 hover:border-yellow-400'
               }
             `}
             title="اختر تصنيف البريسيتات لتصفية القائمة"
@@ -507,7 +499,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
                 ${
                   isDark
                     ? 'bg-[#141414] border-yellow-500/40 text-white shadow-2xl'
-                    : 'bg-white border-black text-black shadow-hard'
+                    : 'bg-[#262626] border-yellow-500/40 text-[#f5f5f4] shadow-2xl'
                 }
               `}
             >
@@ -522,12 +514,10 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
                       w-full flex items-center justify-between px-3 py-2 text-xs font-bold transition-all text-right cursor-pointer
                       ${
                         isCatSelected
-                          ? isDark
-                            ? 'bg-yellow-400 text-black font-black'
-                            : 'bg-black text-white font-black'
+                          ? 'bg-yellow-400 text-black font-black'
                           : isDark
                           ? 'hover:bg-white/10 text-gray-200'
-                          : 'hover:bg-yellow-100 text-black'
+                          : 'hover:bg-[#333333] text-[#f5f5f4]'
                       }
                     `}
                   >
@@ -553,7 +543,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
             } ${
               isDark
                 ? 'bg-[#161616] border-white/15 text-white hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
-                : 'bg-white border-black text-black hover:bg-yellow-100'
+                : 'bg-[#262626] border-[#383838] text-[#f5f5f4] hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
             }`}
             title="تصدير بريسيت محدد، أو عدة بريسيتات معينة، أو الكل كـ JSON"
           >
@@ -567,7 +557,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
             } ${
               isDark
                 ? 'bg-[#161616] border-white/15 text-white hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
-                : 'bg-white border-black text-black hover:bg-yellow-100'
+                : 'bg-[#262626] border-[#383838] text-[#f5f5f4] hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
             }`}
             title="استيراد بريسيتات من ملف JSON"
           >
@@ -597,7 +587,7 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
               } ${
                 isDark
                   ? 'bg-[#161616] border-white/15 text-yellow-400 hover:bg-yellow-400 hover:text-black'
-                  : 'bg-white border-black text-black hover:bg-yellow-100'
+                  : 'bg-[#262626] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black'
               }`}
             >
               🔄
@@ -613,20 +603,18 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
           <div>
             <div className="flex items-center justify-between px-2 py-1 mb-1 text-[11px] font-bold">
               <span className="flex items-center gap-1.5">
-                <span className={isDark ? 'text-yellow-400 font-black' : 'text-black font-black'}>⭐ بريسيتاتي المحفوظة</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                  isDark ? 'bg-yellow-400/20 text-yellow-400' : 'bg-black text-yellow-400'
-                }`}>
+                <span className="text-yellow-400 font-black">⭐ بريسيتاتي المحفوظة</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-yellow-400/20 text-yellow-400">
                   {filteredCustomPresets.length}
                 </span>
               </span>
               <span
                 className={`text-[9px] px-1.5 py-0.2 rounded font-black ${
                   cloudSyncStatus === 'synced'
-                    ? isDark ? 'bg-yellow-400/20 text-yellow-400 border border-yellow-500/40' : 'bg-black text-yellow-400'
+                    ? 'bg-yellow-400/20 text-yellow-400 border border-yellow-500/40'
                     : cloudSyncStatus === 'syncing'
                     ? 'bg-yellow-400 text-black animate-pulse'
-                    : isDark ? 'bg-gray-800 text-gray-300' : 'bg-gray-200 text-black'
+                    : isDark ? 'bg-gray-800 text-gray-300' : 'bg-[#262626] text-gray-300'
                 }`}
               >
                 {cloudSyncStatus === 'syncing' ? '⏳ مزامنة...' : '☁️ سحابي'}
@@ -654,12 +642,10 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
         {filteredStandardPresets.length > 0 && (
           <div>
             <div className="px-2 py-1 mb-1 text-[11px] font-bold flex items-center justify-between">
-              <span className={isDark ? 'text-gray-300 font-black' : 'text-black font-black'}>
+              <span className="text-yellow-400 font-black">
                 🎬 الأنماط السينمائية الأساسية
               </span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                isDark ? 'bg-[#181818] text-gray-400' : 'bg-gray-200 text-black'
-              }`}>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-yellow-400/20 text-yellow-400">
                 {filteredStandardPresets.length}
               </span>
             </div>
@@ -692,23 +678,19 @@ export const StyleSelector: React.FC<StyleSelectorProps> = ({
               uiStyle === 'modern' ? 'rounded-xl border border-dashed' : 'border-2 border-dashed'
             }
             ${selectedStyle.id === 'custom'
-              ? isDark
-                ? 'bg-yellow-400/15 border-yellow-400 text-yellow-400'
-                : 'bg-yellow-100 border-black text-black'
+              ? 'bg-yellow-400/15 border-yellow-400 text-yellow-400'
               : isDark
               ? 'bg-[#121212] border-white/15 hover:border-yellow-400 text-gray-300 hover:text-white'
-              : 'bg-white border-gray-400 hover:border-black text-black'
+              : 'bg-[#222222] border-[#383838] hover:border-yellow-400 text-[#f5f5f4]'
             }
           `}
         >
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black ${
-            isDark ? 'bg-yellow-400 text-black' : 'bg-black text-yellow-400'
-          }`}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black bg-yellow-400 text-black">
             +
           </div>
           <div>
-            <div className="font-black text-xs">تخصيص نمط يدوي / Custom</div>
-            <div className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <div className="font-black text-xs text-yellow-400">تخصيص نمط يدوي / Custom</div>
+            <div className="text-[10px] text-gray-400">
               إنشاء توجيه صوتي حر من الصفر
             </div>
           </div>

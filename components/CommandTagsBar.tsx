@@ -49,13 +49,13 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
         className={`flex flex-wrap items-center justify-between gap-1.5 py-1.5 px-3 mb-2 rounded-xl border transition-all shadow-2xs select-none ${
           isDark 
             ? 'bg-[#0e0e0e] border-yellow-500/20 text-white' 
-            : 'bg-white border-black/20 text-black shadow-xs'
+            : 'bg-[#222222] border-[#383838] text-[#f5f5f4] shadow-xs'
         }`} 
         dir="rtl"
       >
         <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
           <div className="flex items-center gap-1 text-[11px] font-black uppercase ml-1 flex-shrink-0">
-            <span className={isDark ? 'text-yellow-400' : 'text-black'}>⚡ وسوم الإلقاء:</span>
+            <span className="text-yellow-400">⚡ وسوم الإلقاء:</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1 flex-1">
@@ -63,10 +63,10 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
               const tagStyle = cmd.isAccent
                 ? isDark
                   ? 'border-yellow-500/50 bg-yellow-950/30 text-yellow-400 hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
-                  : 'border-black bg-yellow-300 text-black hover:bg-yellow-400'
+                  : 'border-yellow-400/60 bg-yellow-400/20 text-yellow-400 hover:bg-yellow-400 hover:text-black'
                 : isDark
                 ? 'border-white/15 bg-[#161616] text-white hover:border-yellow-400 hover:bg-yellow-400 hover:text-black'
-                : 'border-black/30 bg-white text-black hover:border-black hover:bg-yellow-100';
+                : 'border-[#383838] bg-[#1a1a1a] text-[#f5f5f4] hover:border-yellow-400 hover:bg-yellow-400 hover:text-black';
 
               return (
                 <button
@@ -96,7 +96,7 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
             className={`px-2.5 py-1 font-black text-[10px] uppercase rounded-lg border transition-all flex items-center gap-1 flex-shrink-0 mr-1 cursor-pointer active:scale-95 ${
               isDark
                 ? 'bg-yellow-400/10 text-yellow-400 border-yellow-500/40 hover:bg-yellow-400 hover:text-black'
-                : 'bg-yellow-400 text-black border-black hover:bg-yellow-300'
+                : 'bg-yellow-400 text-black border-yellow-500 hover:bg-yellow-300'
             }`}
             title="فتح دليل الوسوم مع أمثلة سكريبتات جاهزة"
           >
@@ -114,13 +114,13 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
       className={`flex flex-wrap items-center justify-between gap-1.5 py-1.5 px-2.5 mb-2 border-2 transition-colors select-none ${
         isDark
           ? 'bg-[#0e0e0e] border-yellow-500/40 text-white'
-          : 'bg-gray-100 border-black text-black'
+          : 'bg-[#222222] border-bauhaus-black text-[#f5f5f4]'
       }`} 
       dir="rtl"
     >
       <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
         <div className="flex items-center gap-1 text-[11px] font-black uppercase ml-1 flex-shrink-0">
-          <span className={isDark ? 'text-yellow-400' : 'text-black'}>⚡ وسوم الإلقاء السريع:</span>
+          <span className="text-yellow-400">⚡ وسوم الإلقاء السريع:</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1 flex-1">
@@ -131,7 +131,7 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
                 : 'bg-bauhaus-yellow text-black border-black font-black hover:bg-yellow-300'
               : isDark
               ? 'bg-[#181818] text-white border-white/20 hover:border-yellow-400 hover:text-yellow-400'
-              : 'bg-white text-black border-black hover:bg-yellow-100';
+              : 'bg-[#1a1a1a] text-[#f5f5f4] border-[#383838] hover:bg-yellow-400 hover:text-black hover:border-yellow-400';
 
             return (
               <button

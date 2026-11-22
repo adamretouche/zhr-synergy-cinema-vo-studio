@@ -218,7 +218,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   };
 
   return (
-    <div dir="rtl" className={`w-full text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#f8fafc] text-black'}`}>
+    <div dir="rtl" className={`w-full text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
       {/* Header Banner */}
       <div className="bg-bauhaus-yellow p-4 border-b-4 border-bauhaus-black flex flex-wrap items-center justify-between gap-3 text-bauhaus-black">
         <div>
@@ -240,7 +240,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
             <button
               key={idx}
               onClick={() => handleApplyPreset(p)}
-              className="text-xs font-black bg-white hover:bg-yellow-200 text-black border-2 border-bauhaus-black px-2.5 py-1 transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+              className="text-xs font-black bg-[#181818] hover:bg-yellow-400 hover:text-black text-yellow-400 border-2 border-bauhaus-black px-2.5 py-1 transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
             >
               {p.title}
             </button>
@@ -265,10 +265,10 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b-4 border-bauhaus-black">
         {/* Left Column: Speaker 1 & Speaker 2 Config (5 Cols) */}
         <div className={`lg:col-span-5 p-4 border-l-0 lg:border-l-4 border-bauhaus-black flex flex-col gap-4 ${
-          isDark ? 'bg-[#121212]' : 'bg-gray-50'
+          isDark ? 'bg-[#121212]' : 'bg-[#222222]'
         }`}>
           {/* Speaker 1 Card */}
-          <div className={`border-3 border-bauhaus-black p-3.5 shadow-sm ${isDark ? 'bg-[#181818] text-white' : 'bg-white text-black'}`}>
+          <div className={`border-3 border-bauhaus-black p-3.5 shadow-sm ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
             <div className="flex items-center justify-between mb-2 pb-2 border-b-2 border-bauhaus-black">
               <span className="font-black text-sm flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-yellow-400 border border-black inline-block" />
@@ -281,29 +281,25 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
             <div className="space-y-2.5 text-xs">
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>اسم الشخصية في النص:</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">اسم الشخصية في النص:</label>
                 <input
                   type="text"
                   value={speaker1.name}
                   onChange={(e) => setSpeaker1({ ...speaker1, name: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
                   placeholder="سارة"
                 />
               </div>
 
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>الصوت المعتمد (من أصوات جيميني الـ 30):</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">الصوت المعتمد (من أصوات جيميني الـ 30):</label>
                 <select
                   value={speaker1.voice}
                   onChange={(e) => setSpeaker1({ ...speaker1, voice: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
                 >
                   {ALL_VOICES.map((v) => (
-                    <option key={v.name} value={v.name.toLowerCase()} className="text-black bg-white">
+                    <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
                       {v.name} ({v.ssmlGender === 'FEMALE' ? 'أنثى' : 'ذكر'} - {v.style})
                     </option>
                   ))}
@@ -311,14 +307,12 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               </div>
 
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>طبيعة الشخصية والنبرة (Personality):</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">طبيعة الشخصية والنبرة (Personality):</label>
                 <input
                   type="text"
                   value={speaker1.personality}
                   onChange={(e) => setSpeaker1({ ...speaker1, personality: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
                   placeholder="متحمسة وفضولية ذات طاقة عالية"
                 />
               </div>
@@ -326,7 +320,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
           </div>
 
           {/* Speaker 2 Card */}
-          <div className={`border-3 border-bauhaus-black p-3.5 shadow-sm ${isDark ? 'bg-[#181818] text-white' : 'bg-white text-black'}`}>
+          <div className={`border-3 border-bauhaus-black p-3.5 shadow-sm ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
             <div className="flex items-center justify-between mb-2 pb-2 border-b-2 border-bauhaus-black">
               <span className="font-black text-sm flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-black border border-yellow-400 inline-block" />
@@ -339,29 +333,25 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
             <div className="space-y-2.5 text-xs">
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>اسم الشخصية في النص:</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">اسم الشخصية في النص:</label>
                 <input
                   type="text"
                   value={speaker2.name}
                   onChange={(e) => setSpeaker2({ ...speaker2, name: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
                   placeholder="خالد"
                 />
               </div>
 
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>الصوت المعتمد (من أصوات جيميني الـ 30):</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">الصوت المعتمد (من أصوات جيميني الـ 30):</label>
                 <select
                   value={speaker2.voice}
                   onChange={(e) => setSpeaker2({ ...speaker2, voice: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
                 >
                   {ALL_VOICES.map((v) => (
-                    <option key={v.name} value={v.name.toLowerCase()} className="text-black bg-white">
+                    <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
                       {v.name} ({v.ssmlGender === 'FEMALE' ? 'أنثى' : 'ذكر'} - {v.style})
                     </option>
                   ))}
@@ -369,14 +359,12 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               </div>
 
               <div>
-                <label className={`block font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>طبيعة الشخصية والنبرة (Personality):</label>
+                <label className="block font-bold mb-1 text-[#f5f5f4]">طبيعة الشخصية والنبرة (Personality):</label>
                 <input
                   type="text"
                   value={speaker2.personality}
                   onChange={(e) => setSpeaker2({ ...speaker2, personality: e.target.value })}
-                  className={`w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                    isDark ? 'bg-[#222] text-white' : 'bg-white text-black'
-                  }`}
+                  className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
                   placeholder="هادئ، عميق النبرة، ورزين"
                 />
               </div>
@@ -384,8 +372,8 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
           </div>
 
           {/* Acoustic DSP Tuning */}
-          <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-white text-black'}`}>
-            <span className="font-bold text-xs block">🎛️ معالجة الصوت الصوتية (DSP):</span>
+          <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
+            <span className="font-bold text-xs block text-yellow-400">🎛️ معالجة الصوت الصوتية (DSP):</span>
             <div className="flex items-center justify-between text-xs">
               <span>السرعة الإيقاعية ({speed.toFixed(2)}x):</span>
               <input
@@ -412,16 +400,16 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
         {/* Right Column: Script Editor & AI Writer (7 Cols) */}
         <div className={`lg:col-span-7 p-4 flex flex-col justify-between ${
-          isDark ? 'bg-[#0f0f0f] text-white' : 'bg-white text-black'
+          isDark ? 'bg-[#0f0f0f] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'
         }`}>
           <div>
             {/* AI Scriptwriter Bar */}
-            <div className={`border-2 border-bauhaus-black p-3 mb-3 ${isDark ? 'bg-[#1a1a1a]' : 'bg-yellow-50/70'}`}>
+            <div className={`border-2 border-bauhaus-black p-3 mb-3 ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
               <div className="flex items-center justify-between mb-1.5">
-                <span className={`font-black text-xs flex items-center gap-1 ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                <span className="font-black text-xs flex items-center gap-1 text-yellow-400">
                   ✨ كاتب السيناريو الذكي (AI Scriptwriter):
                 </span>
-                <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>يكتب الحوار تلقائياً بصيغة المتحدثين</span>
+                <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>يكتب الحوار تلقائياً بصيغة المتحدثين</span>
               </div>
               <div className="flex gap-2">
                 <input
@@ -429,9 +417,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   value={topicPrompt}
                   onChange={(e) => setTopicPrompt(e.target.value)}
                   placeholder="اكتب فكرة الحوار (مثال: مناقشة أحدث كاميرات السينما بين مصور ومخرج)..."
-                  className={`flex-1 border-2 border-bauhaus-black p-2 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 ${
-                    isDark ? 'bg-[#121212] text-white' : 'bg-white text-black'
-                  }`}
+                  className="flex-1 border-2 border-bauhaus-black p-2 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
                 />
                 <button
                   onClick={handleGenerateScriptWithAI}
@@ -446,7 +432,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
             {/* Quick Insertion Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-1.5">
-                <span className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>إضافة سطر:</span>
+                <span className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>إضافة سطر:</span>
                 <button
                   type="button"
                   onClick={() => setScript((prev) => `${prev.trim()}\n${speaker1.name}: `)}
@@ -457,9 +443,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setScript((prev) => `${prev.trim()}\n${speaker2.name}: `)}
-                  className={`text-xs font-black border border-bauhaus-black px-2 py-0.5 cursor-pointer shadow-2xs ${
-                    isDark ? 'bg-[#222] text-yellow-400 hover:bg-[#333]' : 'bg-black text-white hover:bg-gray-800'
-                  }`}
+                  className="text-xs font-black border border-bauhaus-black px-2 py-0.5 cursor-pointer shadow-2xs bg-[#222] text-yellow-400 hover:bg-[#333]"
                 >
                   +{speaker2.name}
                 </button>
@@ -481,13 +465,11 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               value={script}
               onChange={(e) => setScript(e.target.value)}
               rows={11}
-              className={`w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y ${
-                isDark ? 'bg-[#121212] text-white' : 'bg-white text-black'
-              }`}
+              className="w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y bg-[#181818] text-[#f5f5f4]"
               placeholder={`اكتب الحوار هنا بهذا الشكل بالضبط:\n${speaker1.name}: سطر المتحدث الأول...\n${speaker2.name}: رد المتحدث الثاني...`}
             />
 
-            <p className={`text-[11px] mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <p className={`text-[11px] mt-1 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
               💡 شرط أساسي في Gemini Multi-Speaker: يجب أن يبدأ كل سطر باسم المتحدث متبوعاً بنقطتين (<code className="font-bold text-yellow-400">{speaker1.name}:</code> و <code className="font-bold text-yellow-400">{speaker2.name}:</code>) ليعرف النموذج أي صوت يخص كل جملة.
             </p>
           </div>
@@ -512,7 +494,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
             {/* Audio Player and Exports if Audio Available */}
             {audioUrl && (
-              <div className={`flex items-center gap-2 p-2 border-2 border-bauhaus-black ${isDark ? 'bg-[#1a1a1a]' : 'bg-gray-100'}`}>
+              <div className={`flex items-center gap-2 p-2 border-2 border-bauhaus-black ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
                 <audio
                   ref={audioRef}
                   src={audioUrl}

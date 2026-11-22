@@ -128,21 +128,21 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 font-sans select-none overflow-y-auto" 
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 font-sans select-none overflow-y-auto" 
       dir="rtl"
       style={{ textAlign: 'right' }}
     >
-      <div className="bg-white border-4 border-bauhaus-black w-full max-w-2xl shadow-2xl p-6 text-right max-h-[92vh] flex flex-col my-auto">
+      <div className="bg-[#1e1e1e] border-4 border-bauhaus-black w-full max-w-2xl shadow-2xl p-6 text-right max-h-[92vh] flex flex-col my-auto text-[#f5f5f4]">
         
         {/* Modal Header */}
         <div className="flex justify-between items-center border-b-4 border-bauhaus-black pb-3 mb-4 flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-2xl">{isEditing ? '✏️' : '💾'}</span>
             <div>
-              <h2 className="text-lg md:text-xl font-black text-bauhaus-black uppercase tracking-tight">
+              <h2 className="text-lg md:text-xl font-black text-yellow-400 uppercase tracking-tight">
                 {isEditing ? `تعديل البريسيت: ${presetToEdit?.name}` : 'حفظ الإعدادات الحالية كـ بريسيت مخصص'}
               </h2>
-              <p className="text-[11px] text-gray-600 font-medium">
+              <p className="text-[11px] text-[#a8a29e] font-medium">
                 {isEditing 
                   ? 'يمكنك تعديل العنوان، الوصف، نمط اللون، أو حفظ التعديلات كـ بريسيت جديد' 
                   : 'احفظ نبرة الصوت والميكسر واللون والنص لاستخدامها بضغطة زر لاحقاً'}
@@ -152,7 +152,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
           <button 
             type="button"
             onClick={onClose} 
-            className="w-8 h-8 flex items-center justify-center border-2 border-bauhaus-black bg-gray-100 hover:bg-bauhaus-red hover:text-white font-black text-lg cursor-pointer transition-colors"
+            className="w-8 h-8 flex items-center justify-center border-2 border-black bg-[#181818] hover:bg-black text-yellow-400 font-black text-lg cursor-pointer transition-colors"
           >
             ✕
           </button>
@@ -164,10 +164,10 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
           {/* Preset Name Field with Suggestions */}
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="block text-xs font-black uppercase text-bauhaus-black">
-                📌 عنوان البريسيت (Preset Title): <span className="text-red-600">*</span>
+              <label className="block text-xs font-black uppercase text-yellow-400">
+                📌 عنوان البريسيت (Preset Title): <span className="text-red-500">*</span>
               </label>
-              <span className="text-[10px] text-gray-500 font-bold">{name.length}/50 حرف</span>
+              <span className="text-[10px] text-[#a8a29e] font-bold">{name.length}/50 حرف</span>
             </div>
             <input
               type="text"
@@ -176,19 +176,19 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
               placeholder="مثال: إعلان وثائقي فخم، ريلز حماسي، مراجعة تقنية..."
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-bauhaus-black text-sm font-bold outline-none focus:bg-yellow-50 focus:border-bauhaus-blue transition-colors"
+              className="w-full px-3 py-2 border-2 border-[#383838] bg-[#181818] text-[#f5f5f4] text-sm font-bold outline-none focus:border-yellow-400 transition-colors"
               autoFocus
             />
 
             {/* Quick Suggestions Pills */}
             <div className="flex flex-wrap gap-1.5 mt-2">
-              <span className="text-[10px] font-bold text-gray-500 self-center">اقتراحات سريعة:</span>
+              <span className="text-[10px] font-bold text-[#a8a29e] self-center">اقتراحات سريعة:</span>
               {PRESET_NAME_SUGGESTIONS.map((sug) => (
                 <button
                   key={sug}
                   type="button"
                   onClick={() => setName(sug)}
-                  className="px-2 py-0.5 bg-gray-100 hover:bg-yellow-100 border border-gray-400 text-[10px] font-bold text-gray-700 rounded-sm cursor-pointer transition-colors"
+                  className="px-2 py-0.5 bg-[#242424] hover:bg-yellow-400 hover:text-black border border-[#383838] text-[10px] font-bold text-[#f5f5f4] rounded-sm cursor-pointer transition-colors"
                 >
                   + {sug}
                 </button>
@@ -198,7 +198,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
 
           {/* Description / Director Notes Field */}
           <div>
-            <label className="block text-xs font-black uppercase mb-1 text-bauhaus-black">
+            <label className="block text-xs font-black uppercase mb-1 text-yellow-400">
               📝 الوصف والتوجيهات الإخراجية أو الإضافات (Description & Notes):
             </label>
             <textarea
@@ -206,13 +206,13 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
               placeholder="اكتب توجيهات الأداء الصوتي، النبرة المطلوبة، أو ملاحظات إخراجية خاصة بهذا البريسيت..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-bauhaus-black text-xs font-semibold outline-none focus:bg-yellow-50 focus:border-bauhaus-blue resize-none"
+              className="w-full px-3 py-2 border-2 border-[#383838] bg-[#181818] text-[#f5f5f4] text-xs font-semibold outline-none focus:border-yellow-400 resize-none"
             />
           </div>
 
           {/* Color Style Picker */}
           <div>
-            <label className="block text-xs font-black uppercase mb-1.5 text-bauhaus-black">
+            <label className="block text-xs font-black uppercase mb-1.5 text-yellow-400">
               🎨 نمط اللون المميز (Color Style & Theme):
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -223,14 +223,14 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
                     key={c.id}
                     type="button"
                     onClick={() => setColor(c.id)}
-                    className={`flex items-center gap-2.5 p-2 border-2 border-bauhaus-black transition-all cursor-pointer text-right ${
+                    className={`flex items-center gap-2.5 p-2 border-2 transition-all cursor-pointer text-right ${
                       isSelected 
-                        ? 'ring-2 ring-bauhaus-black ring-offset-2 font-black shadow-hard-xs bg-yellow-50' 
-                        : 'bg-white hover:bg-gray-50 font-bold opacity-85 hover:opacity-100'
+                        ? 'border-yellow-400 ring-2 ring-yellow-400/50 font-black bg-[#2c2c2c] text-yellow-400' 
+                        : 'border-[#383838] bg-[#222222] hover:bg-[#282828] font-bold text-[#f5f5f4]'
                     }`}
                   >
                     <div 
-                      className="w-5 h-5 rounded-full border-2 border-bauhaus-black flex items-center justify-center flex-shrink-0"
+                      className="w-5 h-5 rounded-full border-2 border-[#181818] flex items-center justify-center flex-shrink-0"
                       style={{ backgroundColor: c.hex }}
                     >
                       {isSelected && (
@@ -248,7 +248,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
 
           {/* Geometric Icon Selector */}
           <div>
-            <label className="block text-xs font-black uppercase mb-1.5 text-bauhaus-black">
+            <label className="block text-xs font-black uppercase mb-1.5 text-yellow-400">
               📐 شكل الأيقونة الهندسي (Bauhaus Geometric Icon):
             </label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -259,10 +259,10 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
                     key={ico.id}
                     type="button"
                     onClick={() => setIcon(ico.id)}
-                    className={`flex flex-col items-center justify-center p-2 border-2 border-bauhaus-black transition-all cursor-pointer ${
+                    className={`flex flex-col items-center justify-center p-2 border-2 transition-all cursor-pointer ${
                       isSelected 
-                        ? 'bg-bauhaus-black text-white shadow-hard-xs ring-1 ring-black' 
-                        : 'bg-white text-bauhaus-black hover:bg-gray-100'
+                        ? 'bg-yellow-400 text-black border-yellow-400 font-black shadow-hard-xs' 
+                        : 'bg-[#222222] text-[#f5f5f4] border-[#383838] hover:bg-[#2a2a2a]'
                     }`}
                   >
                     <div className="w-5 h-5 flex items-center justify-center mb-1">
@@ -277,10 +277,10 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
 
           {/* Live Preview Card */}
           <div>
-            <label className="block text-xs font-black uppercase mb-1 text-gray-600">
+            <label className="block text-xs font-black uppercase mb-1 text-[#a8a29e]">
               👁️ معاينة حية لشكل البريسيت في القائمة (Live Preset Preview):
             </label>
-            <div className="border-2 border-bauhaus-black bg-gray-50 p-3 flex items-center justify-between">
+            <div className="border-2 border-yellow-400/50 bg-[#181818] p-3 flex items-center justify-between rounded-lg">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className={`w-10 h-10 flex-shrink-0 flex items-center justify-center border-2 border-bauhaus-black ${getColorClass(color, false)} bg-opacity-20`}>
                   <div 
@@ -294,24 +294,24 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-black text-sm uppercase text-bauhaus-black truncate">
+                  <div className="font-black text-sm uppercase text-yellow-400 truncate">
                     {name.trim() || 'عنوان البريسيت التجريبي'}
                   </div>
-                  <div className="text-[11px] text-gray-600 truncate">
+                  <div className="text-[11px] text-[#a8a29e] truncate">
                     {description.trim() || `بريسيت مخصص بصوت ${selectedVoice}`}
                   </div>
                   <div className="mt-0.5">
-                    <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.2 bg-bauhaus-yellow text-black border border-black rounded-xs uppercase">
+                    <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.2 bg-yellow-400 text-black border border-black rounded-xs uppercase">
                       ⭐ مخصص (PRESET)
                     </span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0 mr-2">
-                <div className="w-6 h-6 flex items-center justify-center rounded-sm bg-bauhaus-yellow text-bauhaus-black font-bold text-xs border border-bauhaus-black">
+                <div className="w-6 h-6 flex items-center justify-center rounded-sm bg-yellow-400 text-black font-bold text-xs border border-black">
                   ✏️
                 </div>
-                <div className="w-6 h-6 flex items-center justify-center rounded-sm bg-red-600 text-white font-bold text-xs border border-bauhaus-black">
+                <div className="w-6 h-6 flex items-center justify-center rounded-sm bg-red-600 text-white font-bold text-xs border border-black">
                   ✕
                 </div>
               </div>
@@ -319,11 +319,11 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
           </div>
 
           {/* Advanced Collapsible Settings */}
-          <div className="border-2 border-bauhaus-black bg-gray-50">
+          <div className="border-2 border-[#383838] bg-[#242424] rounded-lg overflow-hidden">
             <button
               type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="w-full px-3 py-2 flex justify-between items-center text-xs font-black uppercase text-bauhaus-black hover:bg-gray-100 transition-colors cursor-pointer"
+              className="w-full px-3 py-2 flex justify-between items-center text-xs font-black uppercase text-yellow-400 hover:bg-[#2c2c2c] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
                 <span>⚙️</span>
@@ -333,20 +333,20 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
             </button>
 
             {showAdvanced && (
-              <div className="p-3 border-t-2 border-bauhaus-black space-y-3 bg-white">
+              <div className="p-3 border-t-2 border-[#383838] space-y-3 bg-[#181818] text-[#f5f5f4]">
                 
                 {/* Voice Selection */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase mb-1 text-gray-700">
+                  <label className="block text-[11px] font-bold uppercase mb-1 text-[#a8a29e]">
                     🎙️ الصوت المعتمد للبريسيت (Default Voice):
                   </label>
                   <select
                     value={selectedVoice}
                     onChange={(e) => setSelectedVoice(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border-2 border-bauhaus-black text-xs font-bold outline-none bg-white cursor-pointer"
+                    className="w-full px-2.5 py-1.5 border-2 border-[#383838] bg-[#121212] text-[#f5f5f4] text-xs font-bold outline-none cursor-pointer"
                   >
                     {ALL_VOICES.map((v) => (
-                      <option key={v.name} value={v.name}>
+                      <option key={v.name} value={v.name} className="bg-[#121212] text-[#f5f5f4]">
                         {v.name} ({v.ssmlGender === 'FEMALE' ? 'أنثى 👩' : 'ذكر 👨'} - {v.style})
                       </option>
                     ))}
@@ -355,33 +355,33 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
 
                 {/* Template Script */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase mb-1 text-gray-700">
+                  <label className="block text-[11px] font-bold uppercase mb-1 text-[#a8a29e]">
                     📜 نص السكربت الافتراضي لهذا البريسيت:
                   </label>
                   <textarea
                     rows={3}
                     value={templateText}
                     onChange={(e) => setTemplateText(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border-2 border-bauhaus-black text-xs font-medium outline-none focus:bg-yellow-50"
+                    className="w-full px-2.5 py-1.5 border-2 border-[#383838] bg-[#121212] text-[#f5f5f4] text-xs font-medium outline-none focus:border-yellow-400"
                     placeholder="نص التعليق الصوتي الافتراضي..."
                   />
                 </div>
 
                 {/* Voice Tuning Summary & Update Checkbox */}
-                <div className="p-2.5 bg-yellow-50 border border-bauhaus-black flex flex-col gap-1.5">
+                <div className="p-2.5 bg-[#222222] border border-[#383838] flex flex-col gap-1.5 text-[#f5f5f4]">
                   <div className="flex items-center justify-between text-[11px] font-black">
-                    <span>🎚️ إعدادات الميكسر الحالية:</span>
-                    <span className="text-gray-600 font-bold">
+                    <span className="text-yellow-400">🎚️ إعدادات الميكسر الحالية:</span>
+                    <span className="text-[#a8a29e] font-bold">
                       النبرة: {voiceSettings.pitch} | السرعة: {voiceSettings.speed}x | الشدة: {voiceSettings.intensity}% | الأسلوب: {voiceSettings.style}
                     </span>
                   </div>
                   {isEditing && (
-                    <label className="flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer pt-1">
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#f5f5f4] cursor-pointer pt-1">
                       <input
                         type="checkbox"
                         checked={updateVoiceSettings}
                         onChange={(e) => setUpdateVoiceSettings(e.target.checked)}
-                        className="w-4 h-4 cursor-pointer accent-bauhaus-black"
+                        className="w-4 h-4 cursor-pointer accent-yellow-400"
                       />
                       <span>تحديث الإعدادات الصوتية المرفقة بالقيم الحالية للوحة التحكم</span>
                     </label>
@@ -403,7 +403,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
                 type="button"
                 onClick={() => handleSaveSubmit('update')}
                 disabled={!name.trim()}
-                className="flex-1 py-2.5 px-4 bg-bauhaus-yellow hover:bg-yellow-400 border-2 border-bauhaus-black text-bauhaus-black font-black uppercase text-xs md:text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 px-4 bg-yellow-400 hover:bg-yellow-300 border-2 border-black text-black font-black uppercase text-xs md:text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                 title="تحديث هذا البريسيت مع الاحتفاظ به في نفس مكانه"
               >
                 <span>💾</span>
@@ -415,7 +415,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
                 type="button"
                 onClick={() => handleSaveSubmit('create')}
                 disabled={!name.trim()}
-                className="flex-1 py-2.5 px-4 bg-bauhaus-blue hover:bg-blue-600 border-2 border-bauhaus-black text-white font-black uppercase text-xs md:text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 px-4 bg-[#262626] hover:bg-[#333333] border-2 border-yellow-400 text-yellow-400 font-black uppercase text-xs md:text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                 title="إنشاء نسخة جديدة منفصلة وعدم تعديل النسخة السابقة"
               >
                 <span>📋</span>
@@ -427,7 +427,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
               type="button"
               onClick={() => handleSaveSubmit('create')}
               disabled={!name.trim()}
-              className="flex-1 py-2.5 px-4 bg-bauhaus-yellow hover:bg-yellow-400 border-2 border-bauhaus-black text-bauhaus-black font-black uppercase text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 px-4 bg-yellow-400 hover:bg-yellow-300 border-2 border-black text-black font-black uppercase text-sm shadow-hard-sm cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             >
               <span>💾</span>
               <span>حفظ البريسيت الآن ✓</span>
@@ -437,7 +437,7 @@ export const SavePresetModal: React.FC<SavePresetModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 border-2 border-bauhaus-black text-gray-800 font-bold text-xs md:text-sm cursor-pointer transition-all"
+            className="px-5 py-2.5 bg-[#262626] hover:bg-[#333333] border-2 border-[#383838] text-[#a8a29e] hover:text-white font-bold text-xs md:text-sm cursor-pointer transition-all"
           >
             إلغاء
           </button>

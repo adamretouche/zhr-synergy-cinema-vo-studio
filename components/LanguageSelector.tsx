@@ -138,21 +138,21 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             ${
               isDark
                 ? 'bg-[#0f0f0f] border-yellow-500/50 text-white shadow-[0_10px_30px_rgba(0,0,0,0.8)]'
-                : 'bg-white border-black text-black shadow-hard'
+                : 'bg-[#1e1e1e] border-yellow-500/40 text-[#f5f5f4] shadow-2xl'
             }
           `}
         >
           {/* Header & Search */}
           <div
             className={`p-2.5 border-b ${
-              isDark ? 'bg-[#161616] border-white/10' : 'bg-yellow-400 border-black'
+              isDark ? 'bg-[#161616] border-white/10' : 'bg-[#262626] border-[#383838]'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className={`text-[11px] font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+              <span className={`text-[11px] font-black uppercase text-yellow-400`}>
                 🌐 اختر لغة الصوت (Voice Language)
               </span>
-              <span className={`text-[10px] font-mono ${isDark ? 'text-gray-400' : 'text-black/80'}`}>
+              <span className={`text-[10px] font-mono text-gray-400`}>
                 {SUPPORTED_LANGUAGES.length} لغة
               </span>
             </div>
@@ -167,7 +167,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                   ${
                     isDark
                       ? 'bg-black border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
-                      : 'bg-white border-black text-black placeholder-gray-500 focus:ring-2 focus:ring-black'
+                      : 'bg-[#181818] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
                   }
                 `}
                 autoFocus
@@ -206,12 +206,10 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                     w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-right cursor-pointer
                     ${
                       isSelected
-                        ? isDark
-                          ? 'bg-yellow-400 text-black font-black'
-                          : 'bg-black text-white font-black'
+                        ? 'bg-yellow-400 text-black font-black'
                         : isDark
                         ? 'hover:bg-white/10 text-gray-200'
-                        : 'hover:bg-yellow-100 text-black'
+                        : 'hover:bg-[#333333] text-[#f5f5f4]'
                     }
                   `}
                 >
@@ -220,7 +218,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                     <span className="truncate">{lang.name}</span>
                   </div>
                   <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                    <span className={isSelected ? (isDark ? 'text-black' : 'text-yellow-400') : 'text-gray-400'}>
+                    <span className={isSelected ? 'text-black font-black' : 'text-gray-400'}>
                       {lang.code}
                     </span>
                     {isSelected && <span>✓</span>}
@@ -248,12 +246,10 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                         w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-right cursor-pointer
                         ${
                           isSelected
-                            ? isDark
-                              ? 'bg-yellow-400 text-black font-black'
-                              : 'bg-black text-white font-black'
+                            ? 'bg-yellow-400 text-black font-black'
                             : isDark
                             ? 'hover:bg-white/10 text-gray-200'
-                            : 'hover:bg-yellow-100 text-black'
+                            : 'hover:bg-[#333333] text-[#f5f5f4]'
                         }
                       `}
                     >
@@ -262,7 +258,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                         <span className="truncate">{lang.name}</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                        <span className={isSelected ? (isDark ? 'text-black' : 'text-yellow-400') : 'text-gray-400'}>
+                        <span className={isSelected ? 'text-black font-black' : 'text-gray-400'}>
                           {lang.code}
                         </span>
                         {isSelected && <span>✓</span>}

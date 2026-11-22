@@ -182,41 +182,29 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
           ${
             isDark 
               ? 'bg-[#0a0a0a] border-yellow-500/40 text-white shadow-[0_20px_60px_rgba(0,0,0,0.9)]' 
-              : 'bg-white border-black text-black shadow-hard'
+              : 'bg-[#1e1e1e] border-yellow-500/40 text-[#f5f5f4] shadow-2xl'
           }
         `}
       >
         {/* Header */}
         <div 
-          className={`flex justify-between items-start border-b pb-3 mb-4 flex-shrink-0 ${
-            isDark ? 'border-yellow-500/20' : 'border-black'
-          }`}
+          className="flex justify-between items-start border-b pb-3 mb-4 flex-shrink-0 border-yellow-500/20"
         >
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xl sm:text-2xl">📊</span>
-              <h2 className={`text-base sm:text-lg font-black uppercase tracking-tight ${
-                isDark ? 'text-yellow-400' : 'text-black'
-              }`}>
+              <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-yellow-400">
                 إدارة المصروف الفعلي وسجل الاستهلاك (Spend & History)
               </h2>
             </div>
-            <p className={`text-xs font-semibold mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <p className={`text-xs font-semibold mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
               مزامنة المصروف مع Google AI Studio، التحكم بسقف الصرف الشهري، وتصدير سجل الطلبات (CSV / JSON)
             </p>
           </div>
           <button 
             type="button"
             onClick={onClose} 
-            className={`
-              w-9 h-9 flex items-center justify-center font-black text-lg transition-colors cursor-pointer
-              ${uiStyle === 'modern' ? 'rounded-xl border' : 'border-2'}
-              ${
-                isDark 
-                  ? 'bg-[#181818] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black' 
-                  : 'bg-white border-black text-black hover:bg-black hover:text-white'
-              }
-            `}
+            className="w-9 h-9 flex items-center justify-center font-black text-lg transition-colors cursor-pointer rounded-xl border bg-[#181818] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black"
             aria-label="Close"
           >
             ✕
@@ -236,17 +224,17 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
           {/* SECTION 1: Google AI Studio Spend Cap Sync Card */}
           <div 
             className={`p-4 rounded-xl border space-y-3 ${
-              isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-[#fcfcfc] border-black text-black'
+              isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-[#262626] border-[#383838] text-[#f5f5f4]'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-yellow-400 text-lg">💰</span>
                 <div>
-                  <div className={`text-xs font-black uppercase tracking-wider ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                  <div className="text-xs font-black uppercase tracking-wider text-yellow-400">
                     Monthly spend cap (Google Cloud)
                   </div>
-                  <div className={`text-[11px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  <div className={`text-[11px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                     مطابقة ومزامنة الاستهلاك مع لوحة تحكم Gemini API الرسمية
                   </div>
                 </div>
@@ -255,11 +243,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                 href={AI_STUDIO_SPEND_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all flex items-center gap-1 cursor-pointer border ${
-                  isDark
-                    ? 'bg-yellow-400 text-black border-yellow-400 hover:bg-yellow-300'
-                    : 'bg-black text-yellow-400 border-black hover:bg-gray-800'
-                }`}
+                className="px-3 py-1.5 text-xs font-black rounded-lg transition-all flex items-center gap-1 cursor-pointer border bg-yellow-400 text-black border-yellow-400 hover:bg-yellow-300"
               >
                 <span>🔗 فتح صفحة الصرف في Google AI Studio</span>
                 <span className="text-xs">↗</span>
@@ -268,26 +252,22 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
 
             {/* Live Progress Display */}
             <div className={`p-3 rounded-lg border ${
-              isDark ? 'bg-black border-white/10' : 'bg-gray-100 border-black'
+              isDark ? 'bg-black border-white/10' : 'bg-[#181818] border-[#383838]'
             }`}>
               <div className="flex justify-between items-baseline mb-1.5">
                 <div className="flex items-baseline gap-2">
-                  <span className={`text-2xl font-black font-mono ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                  <span className="text-2xl font-black font-mono text-yellow-400">
                     ${currentSpend.toFixed(2)}
                   </span>
-                  <span className={`text-xs font-mono font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  <span className={`text-xs font-mono font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                     / ${currentBudget.toFixed(2)} USD
                   </span>
                 </div>
-                <span className={`text-xs font-black font-mono px-2 py-0.5 rounded border ${
-                  isDark ? 'bg-yellow-400 text-black border-yellow-400' : 'bg-black text-yellow-400 border-black'
-                }`}>
+                <span className="text-xs font-black font-mono px-2 py-0.5 rounded border bg-yellow-400 text-black border-yellow-400">
                   {percentUsed}% مستهلك
                 </span>
               </div>
-              <div className={`w-full h-2.5 rounded-full overflow-hidden ${
-                isDark ? 'bg-gray-800' : 'bg-gray-300'
-              }`}>
+              <div className="w-full h-2.5 rounded-full overflow-hidden bg-[#333333]">
                 <div 
                   className="h-full bg-yellow-400 transition-all duration-300"
                   style={{ width: `${percentUsed}%` }}
@@ -300,9 +280,9 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Input 1: Spend */}
                 <div className={`p-2.5 rounded-lg border ${
-                  isDark ? 'bg-black/60 border-white/10' : 'bg-white border-black'
+                  isDark ? 'bg-black/60 border-white/10' : 'bg-[#181818] border-[#383838]'
                 }`}>
-                  <label className={`block text-[11px] font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                  <label className={`block text-[11px] font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>
                     ✏️ رقم الاستهلاك الفعلي الحالي ($):
                   </label>
                   <div className="flex items-center gap-1">
@@ -314,21 +294,19 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                       value={spendInput}
                       onChange={(e) => setSpendInput(e.target.value)}
                       className={`w-full p-1.5 rounded font-mono font-bold text-sm outline-none border ${
-                        isDark ? 'bg-[#181818] border-white/20 text-white focus:border-yellow-400' : 'bg-gray-50 border-black text-black'
+                        isDark ? 'bg-[#181818] border-white/20 text-white focus:border-yellow-400' : 'bg-[#121212] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                       }`}
                     />
                   </div>
                   {/* Quick Add Buttons */}
                   <div className="flex items-center gap-1 mt-2 text-[10px]">
-                    <span className={isDark ? 'text-gray-400 font-bold' : 'text-gray-600 font-bold'}>إضافة سريعة:</span>
+                    <span className={`font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>إضافة سريعة:</span>
                     {[0.25, 0.50, 1.00].map(amt => (
                       <button
                         key={amt}
                         type="button"
                         onClick={() => handleAddQuickSpend(amt)}
-                        className={`px-1.5 py-0.5 rounded border font-mono font-bold cursor-pointer transition-all ${
-                          isDark ? 'bg-[#181818] border-white/20 text-yellow-400 hover:bg-yellow-400 hover:text-black' : 'bg-gray-100 border-black text-black hover:bg-yellow-100'
-                        }`}
+                        className="px-1.5 py-0.5 rounded border font-mono font-bold cursor-pointer transition-all bg-[#222222] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black"
                       >
                         +${amt.toFixed(2)}
                       </button>
@@ -338,9 +316,9 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
 
                 {/* Input 2: Budget Cap */}
                 <div className={`p-2.5 rounded-lg border ${
-                  isDark ? 'bg-black/60 border-white/10' : 'bg-white border-black'
+                  isDark ? 'bg-black/60 border-white/10' : 'bg-[#181818] border-[#383838]'
                 }`}>
-                  <label className={`block text-[11px] font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                  <label className={`block text-[11px] font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-[#f5f5f4]'}`}>
                     🛡️ سقف المصروف الشهري Spend Cap ($):
                   </label>
                   <div className="flex items-center gap-1">
@@ -352,20 +330,18 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                       value={budgetInput}
                       onChange={(e) => setBudgetInput(e.target.value)}
                       className={`w-full p-1.5 rounded font-mono font-bold text-sm outline-none border ${
-                        isDark ? 'bg-[#181818] border-white/20 text-white focus:border-yellow-400' : 'bg-gray-50 border-black text-black'
+                        isDark ? 'bg-[#181818] border-white/20 text-white focus:border-yellow-400' : 'bg-[#121212] border-[#383838] text-[#f5f5f4] focus:border-yellow-400'
                       }`}
                     />
                   </div>
                   <div className="flex items-center gap-1 mt-2 text-[10px]">
-                    <span className={isDark ? 'text-gray-400 font-bold' : 'text-gray-600 font-bold'}>خيارات شائعة:</span>
+                    <span className={`font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>خيارات شائعة:</span>
                     {[4.00, 6.00, 10.00, 20.00].map(b => (
                       <button
                         key={b}
                         type="button"
                         onClick={() => setBudgetInput(String(b))}
-                        className={`px-1.5 py-0.5 rounded border font-mono font-bold cursor-pointer transition-all ${
-                          isDark ? 'bg-[#181818] border-white/20 text-yellow-400 hover:bg-yellow-400 hover:text-black' : 'bg-gray-100 border-black text-black hover:bg-yellow-100'
-                        }`}
+                        className="px-1.5 py-0.5 rounded border font-mono font-bold cursor-pointer transition-all bg-[#222222] border-[#383838] text-yellow-400 hover:bg-yellow-400 hover:text-black"
                       >
                         ${b.toFixed(2)}
                       </button>
@@ -378,11 +354,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="submit"
-                  className={`px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer shadow-sm active:scale-95 ${
-                    isDark
-                      ? 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
-                      : 'bg-black border-black text-yellow-400 hover:bg-gray-800'
-                  }`}
+                  className="px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer shadow-sm active:scale-95 bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300"
                 >
                   💾 حفظ وتعديل العداد والسقف
                 </button>
@@ -390,11 +362,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmReset}
-                  className={`px-3.5 py-2 font-bold text-xs uppercase rounded-lg border transition-all cursor-pointer flex items-center gap-1 ${
-                    isDark
-                      ? 'bg-[#1a1a1a] border-white/20 text-gray-300 hover:border-yellow-400 hover:text-white'
-                      : 'bg-white border-black text-black hover:bg-red-50 hover:text-red-700'
-                  }`}
+                  className="px-3.5 py-2 font-bold text-xs uppercase rounded-lg border transition-all cursor-pointer flex items-center gap-1 bg-[#1a1a1a] border-[#383838] text-[#a8a29e] hover:border-red-500 hover:text-red-400"
                 >
                   <span>🔄</span>
                   <span>تصفير العداد إلى $0.00 (Reset Counter)</span>
@@ -406,19 +374,17 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
           {/* SECTION 2: Generation Audit History & Export */}
           <div 
             className={`p-4 rounded-xl border space-y-3 ${
-              isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-white border-black text-black'
+              isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-[#262626] border-[#383838] text-[#f5f5f4]'
             }`}
           >
             {/* Top Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div>
-                <h3 className={`text-sm font-black uppercase tracking-tight flex items-center gap-1.5 ${
-                  isDark ? 'text-yellow-400' : 'text-black'
-                }`}>
+                <h3 className="text-sm font-black uppercase tracking-tight flex items-center gap-1.5 text-yellow-400">
                   <span>📜</span>
                   <span>سجل التوليد الصوتي والمتابعة ({history.length} عملية مسجلة)</span>
                 </h3>
-                <p className={`text-[11px] font-bold mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                <p className={`text-[11px] font-bold mt-0.5 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
                   يتتبع كل استدعاء بالوقت والصوت والتوكن والتكلفة لإمكانية مراجعته وتصديره
                 </p>
               </div>
@@ -429,11 +395,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                   type="button"
                   onClick={handleExportCSV}
                   disabled={history.length === 0}
-                  className={`px-3 py-1.5 font-black text-xs uppercase rounded-lg border transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    isDark
-                      ? 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
-                      : 'bg-black border-black text-yellow-400 hover:bg-gray-800'
-                  }`}
+                  className="px-3 py-1.5 font-black text-xs uppercase rounded-lg border transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300"
                   title="تصدير السجل كملف Excel / CSV متوافق مع اللغة العربية"
                 >
                   <span>📥</span>
@@ -443,11 +405,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                   type="button"
                   onClick={handleExportJSON}
                   disabled={history.length === 0}
-                  className={`px-3 py-1.5 font-bold text-xs uppercase rounded-lg border transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    isDark
-                      ? 'bg-[#1e1e1e] border-white/20 text-white hover:border-yellow-400 hover:text-yellow-400'
-                      : 'bg-white border-black text-black hover:bg-yellow-100'
-                  }`}
+                  className="px-3 py-1.5 font-bold text-xs uppercase rounded-lg border transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-[#181818] border-[#383838] text-[#f5f5f4] hover:border-yellow-400 hover:text-yellow-400"
                   title="تصدير السجل كملف JSON للنسخ الاحتياطي"
                 >
                   <span>📥</span>
@@ -462,9 +420,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                         showFeedback("✓ تم مسح السجل بنجاح.");
                       }
                     }}
-                    className={`px-2.5 py-1.5 font-bold text-xs rounded-lg border transition-all cursor-pointer ${
-                      isDark ? 'bg-black border-white/20 text-gray-400 hover:text-white' : 'bg-gray-100 border-black text-black hover:bg-gray-200'
-                    }`}
+                    className="px-2.5 py-1.5 font-bold text-xs rounded-lg border transition-all cursor-pointer bg-black border-[#383838] text-gray-400 hover:text-red-400"
                   >
                     مسح السجل 🗑️
                   </button>
@@ -483,7 +439,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                   className={`w-full px-3 py-1.5 text-xs font-semibold outline-none rounded-lg border transition-all ${
                     isDark
                       ? 'bg-black border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
-                      : 'bg-gray-50 border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                      : 'bg-[#181818] border-[#383838] text-[#f5f5f4] placeholder-[#78716c] focus:border-yellow-400'
                   }`}
                 />
               </div>
@@ -491,21 +447,15 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
 
             {/* History Table */}
             {filteredHistory.length === 0 ? (
-              <div className={`p-8 text-center border border-dashed rounded-lg font-bold text-xs ${
-                isDark ? 'border-white/10 bg-black/40 text-gray-400' : 'border-gray-300 bg-gray-50 text-gray-600'
-              }`}>
+              <div className="p-8 text-center border border-dashed rounded-lg font-bold text-xs border-[#383838] bg-[#181818] text-[#a8a29e]">
                 {history.length === 0 
                   ? "لا يوجد سجل عمليات توليد بعد. كل عملية توليد تقوم بها ستظهر هنا تلقائياً مع توقيتها وتكلفتها."
                   : "لا توجد نتائج تطابق بحثك في السجل."}
               </div>
             ) : (
-              <div className={`overflow-x-auto max-h-[300px] border rounded-lg custom-scrollbar ${
-                isDark ? 'border-white/10' : 'border-black'
-              }`}>
+              <div className="overflow-x-auto max-h-[300px] border border-[#383838] rounded-lg custom-scrollbar">
                 <table className="w-full text-right text-xs font-sans border-collapse">
-                  <thead className={`sticky top-0 font-black text-[11px] uppercase ${
-                    isDark ? 'bg-black text-yellow-400 border-b border-white/20' : 'bg-black text-yellow-400'
-                  }`}>
+                  <thead className="sticky top-0 font-black text-[11px] uppercase bg-black text-yellow-400 border-b border-[#383838]">
                     <tr>
                       <th className="p-2.5">الوقت</th>
                       <th className="p-2.5">النمط</th>
@@ -517,34 +467,24 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                       <th className="p-2.5">النموذج</th>
                     </tr>
                   </thead>
-                  <tbody className={`divide-y ${isDark ? 'divide-white/10' : 'divide-gray-200'}`}>
+                  <tbody className="divide-y divide-[#2e2e2e]">
                     {filteredHistory.map((item, idx) => (
                       <tr 
                         key={item.id || idx} 
-                        className={`transition-colors font-medium ${
-                          isDark ? 'hover:bg-white/5 text-white' : 'hover:bg-yellow-50 text-black'
-                        }`}
+                        className="transition-colors font-medium hover:bg-[#2e2e2e] text-[#f5f5f4]"
                       >
-                        <td className={`p-2.5 whitespace-nowrap text-[10px] font-mono ${
-                          isDark ? 'text-gray-400' : 'text-gray-600'
-                        }`}>
+                        <td className="p-2.5 whitespace-nowrap text-[10px] font-mono text-[#a8a29e]">
                           {new Date(item.timestamp).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </td>
                         <td className="p-2.5 whitespace-nowrap font-bold">
                           {item.styleName}
                         </td>
                         <td className="p-2.5 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 font-bold text-[10px] rounded border ${
-                            isDark
-                              ? 'bg-yellow-400/20 text-yellow-400 border-yellow-500/40'
-                              : 'bg-black text-yellow-400 border-black'
-                          }`}>
+                          <span className="px-2 py-0.5 font-bold text-[10px] rounded border bg-yellow-400/20 text-yellow-400 border-yellow-500/40">
                             {item.voice} 🎙️
                           </span>
                         </td>
-                        <td className={`p-2.5 max-w-[200px] truncate text-[11px] ${
-                          isDark ? 'text-gray-300' : 'text-gray-800'
-                        }`} title={item.textSnippet}>
+                        <td className="p-2.5 max-w-[200px] truncate text-[11px] text-[#e5e5e5]" title={item.textSnippet}>
                           {item.textSnippet}
                         </td>
                         <td className="p-2.5 whitespace-nowrap text-center font-mono text-[11px] font-bold">
@@ -556,9 +496,7 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
                         <td className="p-2.5 whitespace-nowrap text-center font-mono font-black text-yellow-400 text-[11px]">
                           ${item.costUSD.toFixed(5)}
                         </td>
-                        <td className={`p-2.5 whitespace-nowrap text-[10px] font-mono truncate max-w-[120px] ${
-                          isDark ? 'text-gray-400' : 'text-gray-600'
-                        }`}>
+                        <td className="p-2.5 whitespace-nowrap text-[10px] font-mono truncate max-w-[120px] text-[#a8a29e]">
                           {item.model}
                         </td>
                       </tr>
@@ -572,19 +510,13 @@ export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
 
         {/* Footer */}
         <div 
-          className={`pt-3 border-t mt-3 flex justify-between items-center text-xs font-mono flex-shrink-0 ${
-            isDark ? 'border-white/10 text-gray-400' : 'border-black text-black'
-          }`}
+          className="pt-3 border-t mt-3 flex justify-between items-center text-xs font-mono flex-shrink-0 border-[#383838] text-[#a8a29e]"
         >
           <span>LULITA PROJECT (gen-lang-client-0434725851)</span>
           <button 
             type="button"
             onClick={onClose} 
-            className={`px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer ${
-              isDark
-                ? 'bg-yellow-400 text-black border-yellow-400 hover:bg-yellow-300'
-                : 'bg-black text-yellow-400 border-black hover:bg-gray-800'
-            }`}
+            className="px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer bg-yellow-400 text-black border-yellow-400 hover:bg-yellow-300"
           >
             إغلاق النافذة ✕
           </button>
