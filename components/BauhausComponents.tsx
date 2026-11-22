@@ -60,17 +60,17 @@ export const getIcon = (type: string, className: string = "w-8 h-8") => {
   }
 };
 
-// Map color string to tailwind classes
+// Map color string to tailwind classes strictly using Yellow, Black, White palette
 export const getColorClass = (color: string, isBg: boolean = true) => {
   const map: Record<string, string> = {
-    red: isBg ? 'bg-bauhaus-red' : 'text-bauhaus-red',
-    blue: isBg ? 'bg-bauhaus-blue' : 'text-bauhaus-blue',
     yellow: isBg ? 'bg-bauhaus-yellow' : 'text-bauhaus-yellow',
     black: isBg ? 'bg-bauhaus-black' : 'text-bauhaus-black',
     white: isBg ? 'bg-bauhaus-white' : 'text-bauhaus-white',
-    green: isBg ? 'bg-bauhaus-green' : 'text-bauhaus-green',
+    red: isBg ? 'bg-bauhaus-yellow text-bauhaus-black' : 'text-bauhaus-black',
+    blue: isBg ? 'bg-bauhaus-black text-white' : 'text-bauhaus-black',
+    green: isBg ? 'bg-bauhaus-yellow text-bauhaus-black' : 'text-bauhaus-black',
   };
-  return map[color] || (isBg ? 'bg-bauhaus-white' : 'text-bauhaus-black');
+  return map[color] || (isBg ? 'bg-bauhaus-yellow' : 'text-bauhaus-black');
 };
 
 interface BauhausButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -85,16 +85,16 @@ export const BauhausButton: React.FC<BauhausButtonProps> = ({
   className = '',
   ...props 
 }) => {
-  const baseClasses = "relative font-bold text-lg border-4 border-bauhaus-black p-4 transition-transform active:translate-x-1 active:translate-y-1 hover:-translate-y-1 hover:shadow-hard disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none";
+  const baseClasses = "relative font-black text-sm md:text-base border-3 md:border-4 border-bauhaus-black p-2.5 md:p-3 transition-transform active:translate-x-0.5 active:translate-y-0.5 hover:-translate-y-0.5 shadow-hard-sm hover:shadow-hard disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none cursor-pointer";
   
-  let colorClasses = "bg-bauhaus-white text-bauhaus-black";
-  if (variant === 'primary') colorClasses = "bg-bauhaus-blue text-white";
-  if (variant === 'danger') colorClasses = "bg-bauhaus-red text-white";
-  if (variant === 'secondary') colorClasses = "bg-bauhaus-yellow text-bauhaus-black";
+  let colorClasses = "bg-bauhaus-yellow text-bauhaus-black";
+  if (variant === 'primary') colorClasses = "bg-bauhaus-yellow text-bauhaus-black hover:bg-yellow-400";
+  if (variant === 'secondary') colorClasses = "bg-white text-bauhaus-black hover:bg-gray-100";
+  if (variant === 'danger') colorClasses = "bg-bauhaus-black text-white hover:bg-gray-900";
 
   return (
     <button className={`${baseClasses} ${colorClasses} ${className}`} {...props}>
-      <div className="flex items-center justify-center gap-3">
+      <div className="flex items-center justify-center gap-2">
         {icon}
         {children}
       </div>

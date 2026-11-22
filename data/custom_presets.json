@@ -90,13 +90,13 @@
     "description": "نموذج عملي سينمائي يوضح استخدام الوقفات الدرامية، الهمس، الحماس، التوكيد، والنبرة الختامية",
     "defaultVoice": "Charon",
     "templateText": "[بغموض وتشويق] في عالمٍ تلاشت فيه كل الآمال... [وقفة: ثانية]\nحيث لم يعد هناك متسعٌ للتردد. [تنفس عميق]\n[بهمس] هل تسمع هذا الصوت في الأفق؟ [وقفة: نصف ثانية]\n[بحماس] إنه ليس مجرد صدى... [توكيد قوي] بل بداية فجر جديد!\n[بجدية ورصانة] عندما تقرر خوض التحدي، فلا مجال للتراجع.\n[نبرة ختامية] قريباً في دور العرض... سينيرجي للإنتاج السينمائي.",
-    "color": "yellow",
+    "color": "red",
     "icon": "triangle",
     "isCustom": true,
     "customVoiceSettings": {
       "pitch": 0,
       "speed": 1,
-      "intensity": 75,
+      "intensity": 85,
       "style": "cinematic",
       "tone": "deep",
       "dialect": "Modern Standard Arabic",
@@ -104,7 +104,7 @@
     },
     "customEmotionSettings": {
       "autoAnalyze": false,
-      "manualEmotion": "dramatic",
+      "manualEmotion": "فخر وعزيمة ملحمية",
       "emotionalStyle": "cinematic"
     }
   },

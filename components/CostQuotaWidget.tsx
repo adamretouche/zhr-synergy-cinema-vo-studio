@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
-*/
+ */
 import React, { useState } from 'react';
 import { UsageStats } from '../types';
 
@@ -15,6 +15,8 @@ interface CostQuotaWidgetProps {
   onOpenApiConfig?: () => void;
   onOpenHistory?: () => void;
   onResetStats?: () => void;
+  theme?: 'dark' | 'light';
+  uiStyle?: 'modern' | 'classic';
 }
 
 const AI_STUDIO_SPEND_URL = "https://aistudio.google.com/spend?project=gen-lang-client-0434725851";
@@ -29,23 +31,35 @@ export const CostQuotaWidget: React.FC<CostQuotaWidgetProps> = ({
   onOpenApiConfig,
   onOpenHistory,
   onResetStats,
+  theme = 'dark',
+  uiStyle = 'classic',
 }) => {
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [tempBudget, setTempBudget] = useState(String(stats.budgetUSD || 4.0));
 
+  const isDark = theme === 'dark';
   const budget = stats.budgetUSD || 4.0;
   const percentUsed = Math.min(100, Math.round((stats.totalCostUSD / budget) * 100));
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#0f141d] text-white border-b-2 border-bauhaus-black text-xs font-mono select-none">
-      
+    <div
+      className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs font-mono select-none transition-colors border-b-2 ${
+        isDark
+          ? 'bg-[#0a0a0a] text-white border-yellow-500/30'
+          : 'bg-white text-black border-black'
+      }`}
+    >
       {/* Left: Tier Indicator & Mode Switch & Direct AI Studio Spend Link */}
       <div className="flex flex-wrap items-center gap-2">
         {/* Tier Indicator */}
-        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/60 border border-white/10">
-          <span className={`w-2 h-2 rounded-full ${stats.mode === 'FREE' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+        <div
+          className={`flex items-center gap-1.5 px-2 py-0.5 rounded border ${
+            isDark ? 'bg-[#141414] border-white/20 text-white' : 'bg-gray-100 border-black text-black'
+          }`}
+        >
+          <span className={`w-2 h-2 rounded-full ${stats.mode === 'FREE' ? 'bg-yellow-400' : 'bg-yellow-400'}`} />
           <span className="font-bold text-[10px] tracking-wide">
-            {stats.mode === 'FREE' ? '🟢 FREE TIER' : '🟡 PAID TIER'}
+            {stats.mode === 'FREE' ? 'FREE TIER' : 'PAID TIER'}
           </span>
         </div>
 
@@ -61,7 +75,11 @@ export const CostQuotaWidget: React.FC<CostQuotaWidgetProps> = ({
               onSwitchMode('FREE');
             }
           }}
-          className="px-2 py-0.5 rounded text-[10px] font-bold uppercase transition-colors bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer"
+          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase transition-colors cursor-pointer border ${
+            isDark
+              ? 'bg-[#181818] border-white/10 hover:border-yellow-400 text-gray-200'
+              : 'bg-white border-black hover:bg-yellow-100 text-black'
+          }`}
           title="التبديل بين المسار المجاني والمدفوع"
         >
           {stats.mode === 'FREE' ? 'تبديل للمدفوع ⇄' : 'تبديل للمجاني ⇄'}
@@ -72,10 +90,14 @@ export const CostQuotaWidget: React.FC<CostQuotaWidgetProps> = ({
           href={AI_STUDIO_SPEND_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-purple-900/80 hover:bg-purple-800 text-purple-200 border border-purple-500/40 flex items-center gap-1 cursor-pointer transition-all"
-          title="فتح صفحة سقف المصروفات والصرف الفعلي في Google AI Studio (LULITA PROJECT)"
+          className={`px-2 py-0.5 rounded text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer transition-all border ${
+            isDark
+              ? 'bg-yellow-400 text-black border-yellow-400 hover:bg-yellow-300'
+              : 'bg-black text-yellow-400 border-black hover:bg-gray-800'
+          }`}
+          title="فتح صفحة سقف المصروفات والصرف الفعلي في Google AI Studio"
         >
-          <span>🔗 Google AI Studio Spend</span>
+          <span>🔗 AI Studio Spend</span>
           <span>↗</span>
         </a>
 
@@ -93,13 +115,25 @@ export const CostQuotaWidget: React.FC<CostQuotaWidgetProps> = ({
             </a>
           </div>
         ) : apiConnected ? (
-          <span className="text-[10px] text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span
+            className={`text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 border ${
+              isDark
+                ? 'bg-yellow-400/10 border-yellow-500/40 text-yellow-400'
+                : 'bg-yellow-50 border-black text-black'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
             ✓ متصل بـ Gemini Cloud API
           </span>
         ) : (
-          <span className="text-[10px] text-amber-300 font-bold bg-amber-950/60 border border-amber-800/40 px-2 py-0.5 rounded flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span
+            className={`text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 border ${
+              isDark
+                ? 'bg-[#181818] border-white/20 text-gray-300'
+                : 'bg-gray-100 border-black text-black'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
             ⚡ نمط الاستوديو الاحتياطي (24kHz مجاني)
           </span>
         )}
@@ -108,106 +142,76 @@ export const CostQuotaWidget: React.FC<CostQuotaWidgetProps> = ({
       {/* Right: Metrics & Budget Meter */}
       <div className="flex flex-wrap items-center gap-3 text-[11px]">
         {/* Requests Count */}
-        <div className="flex items-center gap-1 text-gray-300">
-          <span className="text-gray-500 font-semibold">طلبات:</span>
-          <span className="font-bold text-white">{stats.requestCount}</span>
+        <div className="flex items-center gap-1">
+          <span className={isDark ? 'text-gray-400 font-semibold' : 'text-gray-600 font-semibold'}>طلبات:</span>
+          <span className={`font-bold ${isDark ? 'text-white' : 'text-black'}`}>{stats.requestCount}</span>
         </div>
 
         {/* Audio Duration */}
-        <div className="flex items-center gap-1 text-gray-300">
-          <span className="text-gray-500 font-semibold">صوت:</span>
-          <span className="font-bold text-white">{stats.totalSeconds.toFixed(1)} ث</span>
+        <div className="flex items-center gap-1">
+          <span className={isDark ? 'text-gray-400 font-semibold' : 'text-gray-600 font-semibold'}>صوت:</span>
+          <span className={`font-bold ${isDark ? 'text-white' : 'text-black'}`}>{stats.totalSeconds.toFixed(1)} ث</span>
         </div>
 
         {/* Tokens Count */}
-        <div className="flex items-center gap-1 text-gray-300">
-          <span className="text-gray-500 font-semibold">توكنات:</span>
-          <span className="font-bold text-white">{stats.totalTokens.toLocaleString()}</span>
-        </div>
-
-        {/* Estimated Cost & Budget Meter */}
-        <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-black/60 border border-amber-500/40">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="text-amber-400 font-bold text-[10px]">💰 المصروف:</span>
-              <span className="font-bold text-amber-300 text-xs">
-                ${stats.totalCostUSD >= 1 ? stats.totalCostUSD.toFixed(2) : stats.totalCostUSD.toFixed(4)}
-              </span>
-              <span className="text-gray-500 text-[10px]">/ ${budget.toFixed(2)}</span>
-              
-              {isEditingBudget ? (
-                <form 
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const val = parseFloat(tempBudget);
-                    if (!isNaN(val) && val > 0) {
-                      onUpdateBudget(val);
-                    }
-                    setIsEditingBudget(false);
-                  }}
-                  className="flex items-center gap-1 mr-1"
-                >
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    value={tempBudget}
-                    onChange={(e) => setTempBudget(e.target.value)}
-                    className="w-12 px-1 py-0.5 bg-black text-amber-300 border border-amber-500 text-[10px] rounded"
-                    autoFocus
-                  />
-                  <button type="submit" className="text-[10px] text-emerald-400 font-bold">✓</button>
-                  <button type="button" onClick={() => setIsEditingBudget(false)} className="text-[10px] text-gray-400">✕</button>
-                </form>
-              ) : (
-                <button
-                  onClick={() => setIsEditingBudget(true)}
-                  className="text-[9px] text-gray-400 hover:text-amber-300 underline cursor-pointer mr-0.5"
-                  title="تعديل سقف الميزانية التقديرية"
-                >
-                  ✏️ السقف
-                </button>
-              )}
-            </div>
-
-            {/* Micro Progress Bar */}
-            <div className="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden mt-0.5">
-              <div 
-                className={`h-full transition-all duration-300 ${percentUsed > 85 ? 'bg-red-500' : percentUsed > 50 ? 'bg-amber-400' : 'bg-emerald-400'}`}
-                style={{ width: `${percentUsed}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* History & Reset Controls */}
         <div className="flex items-center gap-1">
-          {onOpenHistory && (
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              className="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-xs"
-              title="عرض سجل الطلبات والمتابعة وتصدير CSV أو JSON وتعديل المصروف"
-            >
-              <span>📜</span>
-              <span>السجل والتصدير</span>
-            </button>
-          )}
+          <span className={isDark ? 'text-gray-400 font-semibold' : 'text-gray-600 font-semibold'}>توكن:</span>
+          <span className={`font-bold ${isDark ? 'text-yellow-400' : 'text-black'}`}>{stats.totalTokens.toLocaleString()}</span>
+        </div>
 
+        {/* Spend / Budget Pill */}
+        <div
+          onClick={onOpenHistory}
+          className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded border cursor-pointer transition-all ${
+            isDark
+              ? 'bg-[#141414] border-yellow-500/40 text-white hover:border-yellow-400'
+              : 'bg-yellow-50 border-black text-black hover:bg-yellow-100'
+          }`}
+          title="اضغط لعرض وتصدير سجل الطلبات الكامل"
+        >
+          <span className="font-bold text-yellow-400">💰</span>
+          <span className="font-bold font-mono">
+            ${stats.totalCostUSD >= 1 ? stats.totalCostUSD.toFixed(2) : stats.totalCostUSD.toFixed(4)}
+          </span>
+          <span className={isDark ? 'text-gray-500' : 'text-gray-600'}>/</span>
+          <span className="font-bold text-yellow-400">${budget.toFixed(2)}</span>
+          <span className={`text-[10px] px-1 rounded font-bold ${
+            percentUsed >= 90 ? 'bg-red-600 text-white' : isDark ? 'bg-black text-yellow-400' : 'bg-black text-white'
+          }`}>
+            {percentUsed}%
+          </span>
+        </div>
+
+        {/* Action Buttons: Adjust / Reset / History */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
+              isDark
+                ? 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
+                : 'bg-yellow-400 border-black text-black hover:bg-yellow-300'
+            }`}
+            title="تعديل الميزانية وسقف المصروفات"
+          >
+            ✏️ ضبط
+          </button>
           {onResetStats && (
             <button
               type="button"
               onClick={onResetStats}
-              className="px-1.5 py-1 rounded bg-red-900/60 hover:bg-red-700 text-red-200 border border-red-700 font-bold text-[10px] cursor-pointer transition-all"
-              title="تصفير العداد إلى 0.00$ لبدء دورة جديدة"
+              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
+                isDark
+                  ? 'bg-[#181818] border-white/20 text-gray-300 hover:text-white hover:bg-red-950'
+                  : 'bg-white border-black text-black hover:bg-red-100'
+              }`}
+              title="تصفير العداد"
             >
-              🔄 تصفير
+              🔄
             </button>
           )}
         </div>
-
       </div>
-
     </div>
   );
 };

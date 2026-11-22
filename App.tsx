@@ -21,6 +21,7 @@ import { ChangelogModal } from './components/ChangelogModal';
 import { MultiSpeakerStudio } from './components/MultiSpeakerStudio';
 import { DirectorProfileStudio } from './components/DirectorProfileStudio';
 import { DocumentationView } from './components/DocumentationView';
+import { LanguageSelector } from './components/LanguageSelector';
 import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, transcribeAudioToSrt } from './services/geminiService';
 import { getCachedAudio, saveToCache, generateCacheKey, clearAllAudioCache } from './lib/audioCache';
 import { 
@@ -120,7 +121,17 @@ const App: React.FC = () => {
   const [isConvertingMp3, setIsConvertingMp3] = useState(false);
   const [isTranscribingSrt, setIsTranscribingSrt] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const [flagIndex, setFlagIndex] = useState(0);
+  const [selectedLanguageCode, setSelectedLanguageCode] = useState<string>(() => {
+    return localStorage.getItem('synergy_selected_language') || 'ar-001';
+  });
+
+  const handleSelectLanguage = (code: string, name: string) => {
+    setSelectedLanguageCode(code);
+    localStorage.setItem('synergy_selected_language', code);
+    setVoiceSettings((prev) => ({ ...prev, dialect: name }));
+    setNotification(`🌐 تم ضبط لغة الصوت إلى: ${name}`);
+    setTimeout(() => setNotification(null), 3000);
+  };
 
   // Platform Studio Mode (Single Voiceover, Multi-Speaker Podcast, Director's Profile, Documentation)
   const [studioMode, setStudioMode] = useState<PlatformStudioMode>('SINGLE');
@@ -311,40 +322,6 @@ const App: React.FC = () => {
     setConfigInitialTab(tab);
     setIsConfigOpen(true);
   };
-
-  // Cycle flags
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setFlagIndex((prev) => (prev + 1) % SUPPORTED_LANGUAGES.length);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Auto-scroll logic for languages
-  useEffect(() => {
-    let animationFrameId: number;
-    let lastTime = 0;
-    const speed = 25; // pixels per second
-
-    const animate = (time: number) => {
-      if (!lastTime) lastTime = time;
-      const delta = time - lastTime;
-      lastTime = time;
-
-      const container = scrollContainerRef.current;
-      if (container && !isHoveringLang) {
-        container.scrollTop += (speed * delta) / 1000;
-        if (container.scrollTop >= container.scrollHeight / 2) {
-           container.scrollTop = 0;
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isHoveringLang]);
 
   // Clear download data when voice, voice settings, or emotions change to ensure regeneration
   useEffect(() => {
@@ -1374,7 +1351,9 @@ const App: React.FC = () => {
                   className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     studioMode === 'SINGLE'
                       ? 'bg-amber-400 text-slate-950 shadow-sm font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      : theme === 'dark'
+                      ? 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      : 'text-slate-700 hover:text-black hover:bg-slate-200'
                   }`}
                 >
                   <span>🎙️</span>
@@ -1385,8 +1364,10 @@ const App: React.FC = () => {
                   onClick={() => setStudioMode('MULTI_SPEAKER')}
                   className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     studioMode === 'MULTI_SPEAKER'
-                      ? 'bg-rose-500 text-white shadow-sm font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      ? 'bg-amber-400 text-slate-950 shadow-sm font-black'
+                      : theme === 'dark'
+                      ? 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      : 'text-slate-700 hover:text-black hover:bg-slate-200'
                   }`}
                 >
                   <span>👥</span>
@@ -1397,8 +1378,10 @@ const App: React.FC = () => {
                   onClick={() => setStudioMode('DIRECTOR_PROFILE')}
                   className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     studioMode === 'DIRECTOR_PROFILE'
-                      ? 'bg-blue-600 text-white shadow-sm font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      ? 'bg-amber-400 text-slate-950 shadow-sm font-black'
+                      : theme === 'dark'
+                      ? 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      : 'text-slate-700 hover:text-black hover:bg-slate-200'
                   }`}
                 >
                   <span>🎬</span>
@@ -1409,8 +1392,10 @@ const App: React.FC = () => {
                   onClick={() => setStudioMode('DOCUMENTATION')}
                   className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     studioMode === 'DOCUMENTATION'
-                      ? 'bg-indigo-600 text-white shadow-sm font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      ? 'bg-amber-400 text-slate-950 shadow-sm font-black'
+                      : theme === 'dark'
+                      ? 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                      : 'text-slate-700 hover:text-black hover:bg-slate-200'
                   }`}
                 >
                   <span>📖</span>
@@ -1698,31 +1683,37 @@ const App: React.FC = () => {
         ) : (
           <>
             {/* Classic Bauhaus Header / Title Area */}
-            <div className="flex-shrink-0 border-b-4 border-bauhaus-black p-3 md:p-6 bg-white flex justify-between items-start z-10">
+            <div className={`flex-shrink-0 border-b-4 border-bauhaus-black p-3 md:p-6 flex justify-between items-start z-10 transition-colors ${
+              theme === 'dark' ? 'bg-[#0f0f0f] text-white' : 'bg-white text-black'
+            }`}>
               <div>
                 <div className="flex items-center gap-2.5 mb-1">
                   <img src="/logo.svg" alt="ZHR Synergy V.O" className="w-8 h-8 md:w-9 md:h-9 object-contain drop-shadow" />
                   <h1 className="text-xl md:text-3xl lg:text-4xl font-black uppercase tracking-tighter">
-                    Gemini Speech Studio <span className="text-xs font-bold opacity-60">استوديو تحويل النص إلى كلام</span>
+                    Gemini Speech Studio <span className={`text-xs font-bold ${theme === 'dark' ? 'text-gray-400' : 'opacity-60'}`}>استوديو تحويل النص إلى كلام</span>
                   </h1>
-                  <span className="text-[10px] font-bold bg-bauhaus-black text-white px-2 py-0.5 rounded-sm">
+                  <span className="text-[10px] font-bold bg-bauhaus-yellow text-black px-2 py-0.5 rounded-sm border border-black">
                     Google AI TTS
                   </span>
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
                   {/* Model Selector Dropdown */}
-                  <div className="flex items-center gap-1.5 border-2 border-bauhaus-black bg-white px-2.5 py-1 text-xs font-bold shadow-sm">
-                    <span className="text-[10px] text-gray-500 font-extrabold uppercase">النموذج:</span>
+                  <div className={`flex items-center gap-1.5 border-2 border-bauhaus-black px-2.5 py-1 text-xs font-bold shadow-sm ${
+                    theme === 'dark' ? 'bg-[#181818] text-white' : 'bg-white text-black'
+                  }`}>
+                    <span className="text-[10px] text-yellow-500 font-extrabold uppercase">النموذج:</span>
                     <select
                       value={selectedModel}
                       onChange={(e) => setSelectedModel(e.target.value)}
-                      className="bg-transparent font-black text-xs text-bauhaus-black focus:outline-none cursor-pointer"
+                      className={`bg-transparent font-black text-xs focus:outline-none cursor-pointer ${
+                        theme === 'dark' ? 'text-white' : 'text-bauhaus-black'
+                      }`}
                     >
-                      <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS (الأوفر والأسرع ⚡ الافتراضي)</option>
-                      <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (استوديو عالي الدقة 🎙️)</option>
-                      <option value="gemini-2.5-flash-preview-tts">Gemini 2.5 Flash TTS (الجيل 2.5 المتوازن ⚙️)</option>
-                      <option value="gemini-2.5-pro-preview-tts">Gemini 2.5 Pro TTS (تعبير سينمائي ملحمي 🎬)</option>
+                      <option value="gemini-3.8-flash-lite-tts" className="text-black bg-white">Gemini 3.8 Flash-Lite TTS (الأوفر والأسرع ⚡ الافتراضي)</option>
+                      <option value="gemini-3.8-flash-tts" className="text-black bg-white">Gemini 3.8 Flash TTS (استوديو عالي الدقة 🎙️)</option>
+                      <option value="gemini-2.5-flash-preview-tts" className="text-black bg-white">Gemini 2.5 Flash TTS (الجيل 2.5 المتوازن ⚙️)</option>
+                      <option value="gemini-2.5-pro-preview-tts" className="text-black bg-white">Gemini 2.5 Pro TTS (تعبير سينمائي ملحمي 🎬)</option>
                     </select>
                   </div>
 
@@ -1771,7 +1762,9 @@ const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleGoHome}
-                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-yellow text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
+                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-white text-black hover:bg-yellow-100'
+                      }`}
                     >
                       <span>🏠</span>
                       <span>الرئيسية</span>
@@ -1780,7 +1773,9 @@ const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleClearCacheAndRefresh}
-                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-gray-100 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
+                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-white text-black hover:bg-yellow-100'
+                      }`}
                     >
                       <span>🔄</span>
                       <span>تحديث وكاش</span>
@@ -1789,7 +1784,9 @@ const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleResetAllDefaults}
-                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-white hover:bg-bauhaus-red hover:text-white text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer"
+                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
+                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-white text-black hover:bg-yellow-100'
+                      }`}
                     >
                       <span>⏮️</span>
                       <span>استعادة الضبط</span>
@@ -1807,7 +1804,7 @@ const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setIsAIStudioExportOpen(true)}
-                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-blue-600 hover:bg-blue-500 text-white text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
                     >
                       <span>📦</span>
                       <span>AI Studio</span>
@@ -1888,13 +1885,15 @@ const App: React.FC = () => {
             </div>
 
             {/* Studio Mode Selector (Classic Bauhaus) */}
-            <div className="flex border-b-4 border-bauhaus-black bg-white flex-shrink-0 z-10" dir="rtl">
+            <div className={`flex border-b-4 border-bauhaus-black flex-shrink-0 z-10 ${theme === 'dark' ? 'bg-[#0e0e0e]' : 'bg-white'}`} dir="rtl">
               <button
                 onClick={() => setStudioMode('SINGLE')}
                 className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
                   studioMode === 'SINGLE'
                     ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    : theme === 'dark'
+                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
+                    : 'bg-white text-black hover:bg-yellow-50'
                 }`}
               >
                 <span>🎙️</span>
@@ -1905,8 +1904,10 @@ const App: React.FC = () => {
                 onClick={() => setStudioMode('MULTI_SPEAKER')}
                 className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
                   studioMode === 'MULTI_SPEAKER'
-                    ? 'bg-bauhaus-red text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : theme === 'dark'
+                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
+                    : 'bg-white text-black hover:bg-yellow-50'
                 }`}
               >
                 <span>👥</span>
@@ -1917,8 +1918,10 @@ const App: React.FC = () => {
                 onClick={() => setStudioMode('DIRECTOR_PROFILE')}
                 className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
                   studioMode === 'DIRECTOR_PROFILE'
-                    ? 'bg-bauhaus-blue text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : theme === 'dark'
+                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
+                    : 'bg-white text-black hover:bg-yellow-50'
                 }`}
               >
                 <span>🎬</span>
@@ -1929,8 +1932,10 @@ const App: React.FC = () => {
                 onClick={() => setStudioMode('DOCUMENTATION')}
                 className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   studioMode === 'DOCUMENTATION'
-                    ? 'bg-indigo-900 text-white border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
+                    : theme === 'dark'
+                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
+                    : 'bg-white text-black hover:bg-yellow-50'
                 }`}
               >
                 <span>📖</span>
@@ -1957,16 +1962,16 @@ const App: React.FC = () => {
         )}
 
         {studioMode === 'MULTI_SPEAKER' ? (
-          <div className="flex-1 bg-bauhaus-white relative overflow-y-auto">
-            <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} />
+          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#f8fafc] text-slate-900'}`}>
+            <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} uiStyle={uiStyle} />
           </div>
         ) : studioMode === 'DIRECTOR_PROFILE' ? (
-          <div className="flex-1 bg-bauhaus-white relative overflow-y-auto">
-            <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} />
+          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#f8fafc] text-slate-900'}`}>
+            <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} uiStyle={uiStyle} />
           </div>
         ) : studioMode === 'DOCUMENTATION' ? (
-          <div className="flex-1 bg-bauhaus-white relative overflow-y-auto">
-            <DocumentationView />
+          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#f8fafc] text-slate-900'}`}>
+            <DocumentationView theme={theme} uiStyle={uiStyle} />
           </div>
         ) : (
           <>
@@ -1976,79 +1981,49 @@ const App: React.FC = () => {
             }`}>
               <div className="flex flex-col h-full">
             
-            {/* Top Toolbar */}
-            <div className="flex flex-col md:flex-row justify-between md:items-center gap-x-4 gap-y-2 mb-2 md:mb-3 flex-shrink-0 z-30 relative">
+            {/* Top Toolbar - DRAMATIZE Yellow/Black Style on all boxes */}
+            <div className="flex flex-col md:flex-row justify-between md:items-center gap-x-3 gap-y-2 mb-2 md:mb-3 flex-shrink-0 z-30 relative select-none">
               
-              {/* Prompt Preview Bar */}
+              {/* Box 1: Prompt Preview Bar - DRAMATIZE Style */}
               <button
                  onClick={() => setIsPromptOpen(true)}
-                 className={`
-                    flex-1 min-w-0 text-left px-3 py-1.5 border-2 border-dashed transition-all group flex items-center gap-2 w-full md:w-auto
-                    ${isCustomMode 
-                        ? 'bg-bauhaus-white border-bauhaus-black hover:bg-bauhaus-yellow' 
-                        : 'bg-gray-100 border-gray-300 hover:border-bauhaus-black hover:bg-bauhaus-yellow hover:border-solid'
-                    }
-                 `}
+                 className="flex-1 min-w-0 text-left px-3 py-2 md:px-4 md:py-2.5 border-3 md:border-4 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black shadow-hard hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none transition-all group flex items-center gap-2 cursor-pointer w-full md:w-auto"
                  title="System Instructions Preview — معاينة وتعديل تعليمات وتوجيهات النظام المعتمدة"
               >
-                 <span className={`text-[10px] font-bold uppercase text-white px-1.5 py-0.5 rounded-sm flex-shrink-0 ${isCustomMode ? 'bg-bauhaus-red' : 'bg-bauhaus-black'}`}>
-                    {isCustomMode ? 'Configure / تعديل' : 'System Instructions Preview'}
+                 <span className="text-[10px] md:text-xs font-black uppercase text-white bg-bauhaus-black px-2 py-0.5 rounded-xs flex-shrink-0 tracking-wider">
+                    {isCustomMode ? 'تعديل / CONFIGURE' : 'SYSTEM INSTRUCTIONS'}
                  </span>
-                 <span className="font-mono text-xs text-gray-600 group-hover:text-bauhaus-black truncate flex-1">
+                 <span className="font-mono text-xs md:text-sm font-black text-bauhaus-black truncate flex-1">
                    {promptPreview}...
                  </span>
               </button>
 
-              <div className="flex items-center gap-2 flex-shrink-0 self-end md:self-auto ml-auto md:ml-0">
-                {/* Languages dropdown */}
-                <button 
-                    type="button"
-                    className="relative group cursor-help z-50 text-left focus:outline-none"
-                    aria-label="اللغات المدعومة"
-                >
-                    <div className="flex items-center gap-1.5 py-1 px-2 border-2 border-bauhaus-black bg-white text-xs font-bold">
-                        <span>{getFlagEmoji(SUPPORTED_LANGUAGES[flagIndex].code.split('-')[1])}</span>
-                        <span className="hidden sm:inline text-[11px] uppercase">{SUPPORTED_LANGUAGES[flagIndex].name.slice(0, 15)}...</span>
-                    </div>
-                    
-                    <div className="absolute top-full pt-1 w-64 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto group-focus:pointer-events-auto z-50 right-0">
-                         <div className="bg-bauhaus-white border-4 border-bauhaus-black shadow-hard-sm flex flex-col h-[260px] relative">
-                             <div 
-                               className="h-full bg-white relative overflow-y-auto no-scrollbar hover-scrollbar"
-                               ref={scrollContainerRef}
-                               onMouseEnter={() => setIsHoveringLang(true)}
-                               onMouseLeave={() => setIsHoveringLang(false)}
-                             >
-                                <div className="flex flex-col gap-1.5 p-2">
-                                    {SUPPORTED_LANGUAGES.map((lang) => (
-                                        <div key={`lang-${lang.code}`} className="flex items-center gap-2 text-xs font-bold text-bauhaus-black">
-                                            <span className="text-base">{getFlagEmoji(lang.code.split('-')[1])}</span>
-                                            <span className="truncate">{lang.name}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                             </div>
-                        </div>
-                    </div>
-                </button>
+              <div className="flex flex-wrap items-center gap-2 flex-shrink-0 self-end md:self-auto ml-auto md:ml-0">
+                {/* Box 2: Interactive Language Dropdown - DRAMATIZE Style */}
+                <LanguageSelector 
+                  selectedLanguageCode={selectedLanguageCode} 
+                  onSelectLanguage={handleSelectLanguage}
+                  theme={theme}
+                  uiStyle={uiStyle}
+                />
               
-                {/* QUICK TASHKEEL BUTTON & UNDO */}
+                {/* Box 3: Quick Tashkeel Button & Undo - DRAMATIZE Style */}
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={handleQuickDiacritize}
                     disabled={isQuickDiacritizing || isGenerating || !text.trim()}
-                    className="flex items-center gap-1.5 text-xs font-bold bg-white hover:bg-yellow-100 border-2 md:border-3 border-bauhaus-black px-2.5 py-1.5 md:py-2 transition-all text-bauhaus-black active:translate-y-0.5 shadow-sm cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-1.5 text-xs md:text-sm font-black uppercase bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black border-3 md:border-4 border-bauhaus-black shadow-hard hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none px-3 py-2 md:px-4 md:py-2.5 transition-all cursor-pointer disabled:opacity-50"
                     title="تشكيل النص العربي بالكامل لضمان نطق فصيح وسليم دون أخطاء نحوية"
                   >
-                    <span>{isQuickDiacritizing ? '⏳' : '✨'}</span>
-                    <span className="hidden sm:inline">{isQuickDiacritizing ? 'جاري التشكيل...' : 'تشكيل النص'}</span>
+                    <span className="text-base">{isQuickDiacritizing ? '⏳' : '✨'}</span>
+                    <span className="hidden sm:inline font-black">{isQuickDiacritizing ? 'جاري التشكيل...' : 'تشكيل النص'}</span>
                   </button>
                   {preTashkeelText !== null && (
                     <button
                       type="button"
                       onClick={handleUndoTashkeel}
-                      className="flex items-center gap-1 text-[11px] font-bold bg-gray-100 hover:bg-gray-200 border-2 border-bauhaus-black px-2 py-1 md:py-1.5 transition-all text-gray-800 active:translate-y-0.5 shadow-xs cursor-pointer"
+                      className="flex items-center gap-1 text-xs md:text-sm font-black uppercase bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black border-3 md:border-4 border-bauhaus-black shadow-hard hover:-translate-y-0.5 active:translate-y-0 px-2.5 py-2 md:py-2.5 transition-all cursor-pointer"
                       title="استعادة النص الأصلي قبل التشكيل"
                     >
                       <span>↩️</span>
@@ -2057,16 +2032,16 @@ const App: React.FC = () => {
                   )}
                 </div>
 
-                {/* PROMINENT DRAMATIZE PERFORMANCE BUTTON */}
+                {/* Box 4: PROMINENT DRAMATIZE PERFORMANCE BUTTON */}
                 <button
                   onClick={handleDramatizeClick}
                   disabled={isDramatizing || isGenerating || !text.trim()}
                   className={`
-                    flex items-center gap-2 text-xs md:text-sm font-black uppercase border-3 md:border-4 border-bauhaus-black px-3 py-2 md:px-5 md:py-2.5 transition-all
+                    flex items-center gap-2 text-xs md:text-sm font-black uppercase border-3 md:border-4 border-bauhaus-black px-3 py-2 md:px-5 md:py-2.5 transition-all cursor-pointer
                     focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow
                     ${isDramatizing 
                       ? 'bg-bauhaus-yellow text-bauhaus-black cursor-wait shadow-none animate-pulse' 
-                      : 'bg-bauhaus-yellow text-bauhaus-black shadow-hard hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none'
+                      : 'bg-bauhaus-yellow text-bauhaus-black shadow-hard hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none'
                     }
                   `}
                   title="تحويل الأداء الصوتي إلى إلقاء درامي سينمائي مع الحفاظ على النص الأصلي 100% كما كُتب"
@@ -2078,7 +2053,7 @@ const App: React.FC = () => {
                     </div>
                   ) : (
                     <>
-                      <span className="text-lg">🎭</span>
+                      <span className="text-base md:text-lg">🎭</span>
                       <span className="tracking-tight">أداء درامي سينمائي | DRAMATIZE</span>
                     </>
                   )}
@@ -2366,20 +2341,30 @@ const App: React.FC = () => {
 
             {/* Prominent Live Script Cost & Stats Banner (Classic Mode Only) */}
             {uiStyle === 'classic' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#fef9c3] border-2 border-bauhaus-black mb-2 text-xs font-bold text-bauhaus-black shadow-sm" dir="rtl">
+              <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-2 border-bauhaus-black mb-2 text-xs font-bold shadow-sm ${
+                theme === 'dark' ? 'bg-[#141414] border-yellow-400 text-white' : 'bg-[#fef9c3] text-bauhaus-black'
+              }`} dir="rtl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-base">📊</span>
-                  <span className="font-black text-black">عداد الاستهلاك المالي التقديري (الصفحة الأولى):</span>
-                  <span className="font-mono font-black text-amber-900 bg-white px-2 py-0.5 border border-black shadow-xs">
+                  <span className={`font-black ${theme === 'dark' ? 'text-yellow-400' : 'text-black'}`}>عداد الاستهلاك المالي التقديري (الصفحة الأولى):</span>
+                  <span className={`font-mono font-black px-2 py-0.5 border border-black shadow-xs ${
+                    theme === 'dark' ? 'bg-black text-yellow-300' : 'bg-white text-amber-900'
+                  }`}>
                     💰 المصروف: ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)} / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
                   </span>
-                  <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                  <span className={`font-mono px-1.5 py-0.5 border ${
+                    theme === 'dark' ? 'bg-black text-gray-200 border-gray-700' : 'bg-white text-gray-800 border-gray-400'
+                  }`}>
                     🎯 {usageStats.requestCount} طلب صوتي
                   </span>
-                  <span className="font-mono text-gray-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                  <span className={`font-mono px-1.5 py-0.5 border ${
+                    theme === 'dark' ? 'bg-black text-gray-200 border-gray-700' : 'bg-white text-gray-800 border-gray-400'
+                  }`}>
                     ⏱️ {usageStats.totalSeconds.toFixed(1)} ثانية
                   </span>
-                  <span className="font-mono text-emerald-800 bg-white px-1.5 py-0.5 border border-gray-400">
+                  <span className={`font-mono px-1.5 py-0.5 border ${
+                    theme === 'dark' ? 'bg-black text-yellow-400 border-gray-700' : 'bg-white text-black border-gray-400'
+                  }`}>
                     🪙 {usageStats.totalTokens.toLocaleString()} توكن
                   </span>
                 </div>
@@ -2395,7 +2380,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetUsageStats}
-                    className="px-2 py-0.5 bg-gray-200 hover:bg-red-600 hover:text-white text-gray-800 border border-black font-bold text-[11px] rounded cursor-pointer transition-all"
+                    className="px-2 py-0.5 bg-white hover:bg-yellow-400 hover:text-black text-black border border-black font-bold text-[11px] rounded cursor-pointer transition-all"
                     title="تصفير العداد لبدء دورة جديدة"
                   >
                     🔄 تصفير
@@ -2403,7 +2388,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsSpendHistoryOpen(true)}
-                    className="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 text-white border border-black font-bold text-[11px] rounded cursor-pointer transition-all shadow-xs"
+                    className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-bold text-[11px] rounded cursor-pointer transition-all shadow-xs"
                     title="عرض سجل الطلبات وتصدير CSV أو JSON"
                   >
                     📜 السجل والتصدير
@@ -2411,7 +2396,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openConfig('SETTINGS')}
-                    className="px-2.5 py-0.5 bg-bauhaus-black text-white hover:bg-bauhaus-red border border-black font-black text-[11px] uppercase transition-all shadow-xs cursor-pointer flex items-center gap-1"
+                    className="px-2.5 py-0.5 bg-bauhaus-black text-white hover:bg-yellow-400 hover:text-black border border-black font-black text-[11px] uppercase transition-all shadow-xs cursor-pointer flex items-center gap-1"
                     title="فتح نافذة الإعدادات والتحكم (Configuration System)"
                   >
                     <span>⚙️</span>
@@ -2427,14 +2412,18 @@ const App: React.FC = () => {
                 ? theme === 'dark'
                   ? 'bg-[#0f172a] border border-slate-800 rounded-2xl shadow-xl overflow-hidden'
                   : 'bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden'
-                : 'shadow-hard bg-white border-4 border-bauhaus-black'
+                : theme === 'dark'
+                ? 'shadow-hard bg-[#141414] border-4 border-bauhaus-black text-white'
+                : 'shadow-hard bg-white border-4 border-bauhaus-black text-black'
             }`}>
               <div className={`flex justify-between items-center px-4 py-2 text-[10px] font-bold uppercase ${
                 uiStyle === 'modern'
                   ? theme === 'dark'
                     ? 'border-b border-slate-800 bg-slate-900/60 text-slate-400'
                     : 'border-b border-slate-100 bg-slate-50 text-slate-500'
-                  : 'border-b-2 border-gray-200 bg-gray-50 text-gray-500'
+                  : theme === 'dark'
+                  ? 'border-b-2 border-bauhaus-black bg-[#1c1c1c] text-yellow-400'
+                  : 'border-b-2 border-gray-200 bg-gray-50 text-gray-700'
               }`}>
                 <span>Original Voice-Over Script / نص التعليق الصوتي الأصلي</span>
                 <span>{isArabic ? 'اللغة العربية (RTL)' : 'LTR'}</span>
@@ -2683,7 +2672,7 @@ const App: React.FC = () => {
                     disabled={!downloadData || isTranscribingSrt}
                     className={`
                       flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-purple-600 hover:bg-purple-500 text-white active:translate-y-0.5'}
+                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black active:translate-y-0.5'}
                       disabled:opacity-50 disabled:cursor-not-allowed
                     `}
                   >
@@ -2718,7 +2707,7 @@ const App: React.FC = () => {
                     ? (isPlaying || isGenerating)
                       ? 'bg-slate-800 text-white shadow-lg border-2 border-slate-700 hover:bg-slate-700 active:scale-95'
                       : 'bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 font-black'
-                    : `border-4 border-bauhaus-black shadow-hard focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow ${(isPlaying || isGenerating) ? 'bg-bauhaus-black hover:bg-gray-800' : 'bg-bauhaus-red hover:bg-red-600 hover:-translate-y-1'}`
+                    : `border-4 border-bauhaus-black shadow-hard focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow ${(isPlaying || isGenerating) ? 'bg-bauhaus-black text-white hover:bg-gray-800' : 'bg-bauhaus-yellow text-bauhaus-black hover:bg-yellow-400 hover:-translate-y-1'}`
                   }
                 `}
                 aria-label={isGenerating ? "جاري التوليد" : isPlaying ? "إيقاف الصوت" : "تشغيل الصوت"}

@@ -5,91 +5,100 @@
 import React from 'react';
 import { ALL_VOICES } from '../voices';
 
-export const DocumentationView: React.FC = () => {
+interface DocumentationViewProps {
+  theme?: 'dark' | 'light';
+  uiStyle?: 'modern' | 'classic';
+}
+
+export const DocumentationView: React.FC<DocumentationViewProps> = ({
+  theme = 'dark',
+  uiStyle = 'modern',
+}) => {
+  const isDark = theme === 'dark';
   return (
-    <div dir="rtl" className="w-full text-right font-sans p-4 md:p-6 space-y-6">
+    <div dir="rtl" className={`w-full text-right font-sans p-4 md:p-6 space-y-6 transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#f8fafc] text-black'}`}>
       {/* Header */}
-      <div className="bg-gradient-to-l from-blue-900 to-indigo-950 text-white p-6 border-4 border-bauhaus-black shadow-hard">
+      <div className="bg-bauhaus-yellow text-bauhaus-black p-6 border-4 border-bauhaus-black shadow-hard">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-          <span className="bg-bauhaus-yellow text-bauhaus-black px-3 py-1 text-xs font-black uppercase tracking-wider">
+          <span className="bg-bauhaus-black text-white px-3 py-1 text-xs font-black uppercase tracking-wider">
             دليل ومرجع Gemini Text-to-Speech الرسمي
           </span>
           <a
             href="https://aistudio.google.com/docs/speech-generation"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs bg-white text-bauhaus-black hover:bg-yellow-300 font-bold px-3 py-1 border-2 border-bauhaus-black transition-all"
+            className="text-xs bg-white text-black hover:bg-yellow-200 font-black px-3 py-1 border-2 border-bauhaus-black transition-all cursor-pointer shadow-2xs"
           >
             ↗ وثائق Google AI Studio الرسمية
           </a>
         </div>
-        <h2 className="text-2xl md:text-3xl font-black mt-1">
+        <h2 className="text-2xl md:text-3xl font-black mt-1 text-bauhaus-black">
           دليل التوليد الصوتي العصبي عبر نماذج Google Gemini
         </h2>
-        <p className="text-sm text-blue-200 mt-2 max-w-3xl leading-relaxed">
-          مرجع شامل مبني على شروحات فيديو <span className="text-yellow-300 font-bold">Prompt Engineering</span> والكراسة الرسمية لشركة Google لتوليد تعليق صوتي سينمائي وبودكاست متعدد الأصوات بأعلى دقة ممكنة.
+        <p className="text-sm text-black/80 mt-2 max-w-3xl leading-relaxed font-bold">
+          مرجع شامل مبني على شروحات فيديو <span className="underline font-black">Prompt Engineering</span> والكراسة الرسمية لشركة Google لتوليد تعليق صوتي سينمائي وبودكاست متعدد الأصوات بأعلى دقة ممكنة.
         </p>
       </div>
 
       {/* Core Workflow Steps Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Step 1 */}
-        <div className="bg-white border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between">
+        <div className={`border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between ${isDark ? 'bg-[#161616] text-white' : 'bg-white text-black'}`}>
           <div>
-            <div className="w-8 h-8 rounded-full bg-bauhaus-yellow border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
+            <div className="w-8 h-8 rounded-full bg-yellow-400 text-black border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
               1
             </div>
-            <h3 className="font-black text-sm text-bauhaus-black mb-1">إعداد العميل والمفتاح</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              تحتاج إلى مفتاح <code className="font-bold text-blue-700">Gemini API</code> (يُفضل المدفوع لتجنب حدود الاستخدام اليومية) ومكتبة <code className="font-bold">@google/genai &gt;= 1.16</code>.
+            <h3 className={`font-black text-sm mb-1 ${isDark ? 'text-yellow-400' : 'text-black'}`}>إعداد العميل والمفتاح</h3>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+              تحتاج إلى مفتاح <code className="font-bold text-yellow-400">Gemini API</code> (يُفضل المدفوع لتجنب حدود الاستخدام اليومية) ومكتبة <code className="font-bold">@google/genai &gt;= 1.16</code>.
             </p>
           </div>
-          <span className="text-[10px] text-gray-500 font-bold mt-2 pt-2 border-t border-gray-100">فيديو: [2:48 - 3:10]</span>
+          <span className={`text-[10px] font-bold mt-2 pt-2 border-t ${isDark ? 'text-gray-500 border-gray-800' : 'text-gray-500 border-gray-100'}`}>فيديو: [2:48 - 3:10]</span>
         </div>
 
         {/* Step 2 */}
-        <div className="bg-white border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between">
+        <div className={`border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between ${isDark ? 'bg-[#161616] text-white' : 'bg-white text-black'}`}>
           <div>
-            <div className="w-8 h-8 rounded-full bg-bauhaus-red text-white border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
+            <div className="w-8 h-8 rounded-full bg-yellow-400 text-black border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
               2
             </div>
-            <h3 className="font-black text-sm text-bauhaus-black mb-1">اختيار النموذج الذكي</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <h3 className={`font-black text-sm mb-1 ${isDark ? 'text-yellow-400' : 'text-black'}`}>اختيار النموذج الذكي</h3>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
               <strong>Gemini 3.8 Flash-Lite (الافتراضي ⚡):</strong> الأوفر في التكلفة والأسرع استجابة.<br />
               <strong>Gemini 3.8 Flash 🎙️:</strong> استوديو الجيل الأحدث عالي الدقة.<br />
               <strong>Gemini 2.5 Flash / Pro 🎬:</strong> نماذج الجيل السابق للشروحات والمشاهد الدرامية.
             </p>
           </div>
-          <span className="text-[10px] text-gray-500 font-bold mt-2 pt-2 border-t border-gray-100">فيديو: [3:13 - 3:22]</span>
+          <span className={`text-[10px] font-bold mt-2 pt-2 border-t ${isDark ? 'text-gray-500 border-gray-800' : 'text-gray-500 border-gray-100'}`}>فيديو: [3:13 - 3:22]</span>
         </div>
 
         {/* Step 3 */}
-        <div className="bg-white border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between">
+        <div className={`border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between ${isDark ? 'bg-[#161616] text-white' : 'bg-white text-black'}`}>
           <div>
-            <div className="w-8 h-8 rounded-full bg-bauhaus-blue text-white border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
+            <div className="w-8 h-8 rounded-full bg-yellow-400 text-black border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
               3
             </div>
-            <h3 className="font-black text-sm text-bauhaus-black mb-1">فصل التعليمات عن المحتوى</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <h3 className={`font-black text-sm mb-1 ${isDark ? 'text-yellow-400' : 'text-black'}`}>فصل التعليمات عن المحتوى</h3>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
               <strong>التعليمات:</strong> تصف التأثيرات (النبرة، السرعة، العواطف، الوقفات).<br />
               <strong>المحتوى:</strong> النص الصافي المراد قراءته حرفياً دون تحريف.
             </p>
           </div>
-          <span className="text-[10px] text-gray-500 font-bold mt-2 pt-2 border-t border-gray-100">فيديو: [4:28 - 4:46]</span>
+          <span className={`text-[10px] font-bold mt-2 pt-2 border-t ${isDark ? 'text-gray-500 border-gray-800' : 'text-gray-500 border-gray-100'}`}>فيديو: [4:28 - 4:46]</span>
         </div>
 
         {/* Step 4 */}
-        <div className="bg-white border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between">
+        <div className={`border-3 border-bauhaus-black p-4 shadow-sm flex flex-col justify-between ${isDark ? 'bg-[#161616] text-white' : 'bg-white text-black'}`}>
           <div>
-            <div className="w-8 h-8 rounded-full bg-emerald-600 text-white border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
+            <div className="w-8 h-8 rounded-full bg-yellow-400 text-black border-2 border-bauhaus-black flex items-center justify-center font-black text-sm mb-2">
               4
             </div>
-            <h3 className="font-black text-sm text-bauhaus-black mb-1">Audio Modality & PCM</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              يُرسل الطلب بـ <code className="font-bold text-purple-700">response_modalities: ['AUDIO']</code> ويُرجع صوتاً خاماً 24kHz Linear PCM يتحول تلقائياً إلى WAV و MP3.
+            <h3 className={`font-black text-sm mb-1 ${isDark ? 'text-yellow-400' : 'text-black'}`}>Audio Modality & PCM</h3>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+              يُرسل الطلب بـ <code className="font-bold text-yellow-400">response_modalities: ['AUDIO']</code> ويُرجع صوتاً خاماً 24kHz Linear PCM يتحول تلقائياً إلى WAV و MP3.
             </p>
           </div>
-          <span className="text-[10px] text-gray-500 font-bold mt-2 pt-2 border-t border-gray-100">فيديو: [4:11 - 4:15]</span>
+          <span className={`text-[10px] font-bold mt-2 pt-2 border-t ${isDark ? 'text-gray-500 border-gray-800' : 'text-gray-500 border-gray-100'}`}>فيديو: [4:11 - 4:15]</span>
         </div>
       </div>
 

@@ -1,11 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
-*/
+ */
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { ALL_VOICES } from '../voices';
 import { VoiceSettings, EmotionSettings } from '../types';
-
 
 interface ConfigurationModalProps {
   isOpen: boolean;
@@ -28,6 +27,8 @@ interface ConfigurationModalProps {
   onRecheckHealth?: () => void;
   onOpenAIStudioExport?: () => void;
   defaultVoiceSettings?: VoiceSettings;
+  theme?: 'dark' | 'light';
+  uiStyle?: 'modern' | 'classic';
 }
 
 export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
@@ -51,6 +52,8 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   onRecheckHealth,
   onOpenAIStudioExport,
   defaultVoiceSettings,
+  theme = 'dark',
+  uiStyle = 'modern',
 }) => {
   const [activeTab, setActiveTab] = useState<'VOICE' | 'SETTINGS' | 'EMOTION' | 'API'>(initialTab);
   const [filterGender, setFilterGender] = useState('ALL');
@@ -120,11 +123,22 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   }, [isOpen, selectedVoice, voiceSettings, emotionSettings, customApiKey, initialTab]);
 
   const hasChanges = useMemo(() => {
-    return localVoice !== selectedVoice || 
-           JSON.stringify(localVoiceSettings) !== JSON.stringify(voiceSettings) ||
-           JSON.stringify(localEmotionSettings) !== JSON.stringify(emotionSettings) ||
-           tempApiKey !== customApiKey;
-  }, [localVoice, selectedVoice, localVoiceSettings, voiceSettings, localEmotionSettings, emotionSettings, tempApiKey, customApiKey]);
+    return (
+      localVoice !== selectedVoice ||
+      JSON.stringify(localVoiceSettings) !== JSON.stringify(voiceSettings) ||
+      JSON.stringify(localEmotionSettings) !== JSON.stringify(emotionSettings) ||
+      tempApiKey !== customApiKey
+    );
+  }, [
+    localVoice,
+    selectedVoice,
+    localVoiceSettings,
+    voiceSettings,
+    localEmotionSettings,
+    emotionSettings,
+    tempApiKey,
+    customApiKey,
+  ]);
 
   const handleSelectVoice = (voiceName: string) => {
     setLocalVoice(voiceName);
@@ -154,7 +168,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
   const handleSaveApiKey = async () => {
     if (!tempApiKey || !tempApiKey.trim()) {
-      alert("يرجى إدخال مفتاح Gemini API أولاً.");
+      alert('يرجى إدخال مفتاح Gemini API أولاً.');
       return;
     }
     const cleanKey = tempApiKey.trim();
@@ -172,7 +186,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         onUseCustomApiKeyChange(true);
         localStorage.setItem('synergy_custom_api_key', cleanKey);
         localStorage.setItem('synergy_use_custom_api_key', 'true');
-        setSaveStatusMessage("✅ تم التحقق من مفتاح الـ API وتفعيله بنجاح! اللمبة الآن خضراء 🟢");
+        setSaveStatusMessage('✅ تم التحقق من مفتاح الـ API وتفعيله بنجاح! اللمبة الآن خضراء 🟢');
         if (onRecheckHealth) onRecheckHealth();
       } else {
         alert(`❌ فشل تفعيل المفتاح: ${data.error || 'يرجى التأكد من صلاحية المفتاح والاتصال.'}`);
@@ -200,25 +214,11 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     });
   }, [filterGender]);
 
-  // Focus Management
-  useEffect(() => {
-    if (!isOpen) return;
-    const modalElement = document.getElementById('config-modal');
-    if (modalElement) {
-        const focusableElements = modalElement.querySelectorAll(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusableElements.length > 0) {
-            (focusableElements[0] as HTMLElement).focus();
-        }
-    }
-  }, [isOpen]);
-
   // Keyboard Event Trap
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -226,61 +226,106 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isDark = theme === 'dark';
+
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-bauhaus-black/80 backdrop-blur-sm"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md select-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="config-modal-title"
     >
-      <div 
+      <div
         id="config-modal"
-        className="relative w-full max-w-5xl max-h-[95vh] flex flex-col bg-bauhaus-white border-4 border-bauhaus-black shadow-hard"
+        className={`
+          relative w-full max-w-5xl max-h-[94vh] flex flex-col shadow-2xl transition-all
+          ${uiStyle === 'modern' ? 'rounded-2xl border' : 'border-4 border-black'}
+          ${
+            isDark
+              ? 'bg-[#0a0a0a] border-yellow-500/40 text-white shadow-[0_20px_60px_rgba(0,0,0,0.9)]'
+              : 'bg-white border-black text-black shadow-hard'
+          }
+        `}
       >
         {/* Header */}
-        <div className="bg-bauhaus-yellow border-b-4 border-bauhaus-black p-4 flex justify-between items-center flex-shrink-0">
-          <div className="flex items-center gap-4">
-            <h2 id="config-modal-title" className="text-xl md:text-2xl font-bold uppercase flex items-center gap-3">
-              <span className="text-2xl" aria-hidden="true">⚙</span> Configuration System
+        <div
+          className={`p-3.5 sm:p-4 flex justify-between items-center flex-shrink-0 border-b ${
+            isDark
+              ? 'bg-[#121212] border-yellow-500/30 text-yellow-400'
+              : 'bg-yellow-400 border-black text-black'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <h2 id="config-modal-title" className="text-base sm:text-xl font-black uppercase flex items-center gap-2">
+              <span className="text-xl sm:text-2xl" aria-hidden="true">⚙️</span>
+              <span>Configuration System / نظام الإعدادات والتحكم</span>
             </h2>
             {hasChanges && (
-              <button 
+              <button
                 onClick={handleApply}
-                className="bg-bauhaus-red text-white px-4 py-1 font-bold uppercase text-xs md:text-sm border-2 border-bauhaus-black shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0 transition-all animate-bounce"
+                className={`px-3 py-1 font-black uppercase text-xs rounded transition-all cursor-pointer ${
+                  isDark
+                    ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+                    : 'bg-black text-yellow-400 hover:bg-gray-800'
+                }`}
               >
-                Apply Changes
+                حفظ التغييرات ✓
               </button>
             )}
           </div>
-          <button 
+          <button
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center bg-white border-4 border-black hover:bg-black hover:text-white transition-colors text-xl font-bold focus:outline-none focus:ring-4 focus:ring-bauhaus-red"
+            className={`
+              w-9 h-9 flex items-center justify-center font-black text-lg transition-colors cursor-pointer
+              ${uiStyle === 'modern' ? 'rounded-xl' : 'border-2'}
+              ${
+                isDark
+                  ? 'bg-[#1e1e1e] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
+                  : 'bg-white border-black text-black hover:bg-black hover:text-white'
+              }
+            `}
             aria-label="Close configuration"
           >
-            X
+            ✕
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex justify-between items-center border-b-4 border-bauhaus-black bg-white flex-shrink-0 overflow-x-auto no-scrollbar">
+        {/* Navigation Tabs Bar */}
+        <div
+          className={`flex justify-between items-center border-b flex-shrink-0 overflow-x-auto no-scrollbar ${
+            isDark ? 'bg-[#111111] border-white/10' : 'bg-gray-100 border-black'
+          }`}
+        >
           <div className="flex">
             {[
-              { id: 'VOICE', label: 'Speaker' },
-              { id: 'SETTINGS', label: 'Voice Controls' },
-              { id: 'EMOTION', label: 'Emotion' },
-              { id: 'API', label: 'API Key' }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`
-                  px-6 py-3 font-bold uppercase text-sm border-r-4 border-bauhaus-black transition-colors whitespace-nowrap
-                  ${activeTab === tab.id ? 'bg-bauhaus-red text-white' : 'bg-white hover:bg-bauhaus-yellow'}
-                `}
-              >
-                {tab.label}
-              </button>
-            ))}
+              { id: 'VOICE', label: 'المعلق الصوتي (Speaker)', icon: '🎙️' },
+              { id: 'SETTINGS', label: 'لوحة التحكم بالنبرة (Voice Controls)', icon: '🎛️' },
+              { id: 'EMOTION', label: 'المشاعر والتعبير (Emotion)', icon: '🎭' },
+              { id: 'API', label: 'مفتاح الـ API (API Key)', icon: '🔑' },
+            ].map(tab => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`
+                    px-4 sm:px-6 py-2.5 sm:py-3 font-black text-xs sm:text-sm uppercase transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5
+                    ${
+                      isActive
+                        ? isDark
+                          ? 'bg-yellow-400 text-black border-b-2 border-yellow-400 shadow-sm'
+                          : 'bg-black text-white border-b-4 border-yellow-400'
+                        : isDark
+                        ? 'text-gray-300 hover:text-yellow-400 hover:bg-white/5'
+                        : 'text-black hover:bg-yellow-100'
+                    }
+                  `}
+                >
+                  <span>{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {onOpenAIStudioExport && (
@@ -290,101 +335,170 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 onClose();
                 onOpenAIStudioExport();
               }}
-              className="mx-4 px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase border-2 border-bauhaus-black shadow-hard-sm cursor-pointer flex items-center gap-1.5 transition-transform active:translate-y-0.5"
-              title="تصدير لتطبيق Google AI Studio و Project IDX والنسخ الاحتياطي"
+              className={`mx-3 px-3 py-1.5 text-xs font-black uppercase rounded-lg cursor-pointer flex items-center gap-1.5 transition-all ${
+                isDark
+                  ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 hover:bg-yellow-400 hover:text-black'
+                  : 'bg-black text-yellow-400 hover:bg-gray-800'
+              }`}
+              title="تصدير لتطبيق Google AI Studio والنسخ الاحتياطي"
             >
               <span>📦</span>
-              <span>AI Studio Export & Backup</span>
+              <span className="hidden sm:inline">AI Studio Export</span>
             </button>
           )}
         </div>
 
-        {/* Content */}
-        <div className="p-6 md:p-8 flex-1 overflow-y-auto min-h-0 bg-bauhaus-white">
-          
+        {/* Tab Content Body */}
+        <div
+          className={`p-4 sm:p-6 md:p-8 flex-1 overflow-y-auto min-h-0 custom-scrollbar ${
+            isDark ? 'bg-[#0a0a0a] text-white' : 'bg-[#fafafa] text-black'
+          }`}
+        >
+          {/* TAB 1: SPEAKER VOICE SELECTION */}
           {activeTab === 'VOICE' && (
-            <div className="flex flex-col h-full">
-              <div className="mb-6">
-                <label className="block text-xl font-bold uppercase mb-1">Select Speaker Voice</label>
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mt-4">
-                  <div className="flex-1 w-full">
-                    <label htmlFor="gender-filter" className="block text-xs font-bold uppercase mb-2">Filter by Gender</label>
-                    <select 
-                      id="gender-filter"
-                      className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow cursor-pointer"
-                      value={filterGender}
-                      onChange={(e) => setFilterGender(e.target.value)}
-                    >
-                      <option value="ALL">All Genders / كافة الأصوات</option>
-                      <option value="MALE">Male / الأصوات الرجالية</option>
-                      <option value="FEMALE">Female / الأصوات النسائية</option>
-                    </select>
+            <div className="flex flex-col h-full" dir="rtl">
+              <div className="mb-4 sm:mb-6">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                  <div>
+                    <h3 className={`text-lg sm:text-xl font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                      اختر صوت المعلق (Select Speaker Voice)
+                    </h3>
+                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                      انقر على أي صوت لتحديده وتفعيله فورياً
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 self-stretch md:self-end pb-1">
-                    <span className="text-xs font-bold uppercase text-gray-500">الصوت النشط:</span>
-                    <span className="px-3 py-1 bg-bauhaus-black text-bauhaus-yellow font-mono font-black text-xs border-2 border-black rounded-xs shadow-xs">
-                      {localVoice}
-                    </span>
+                  <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="gender-filter" className={`text-xs font-bold ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                        التصفية:
+                      </label>
+                      <select
+                        id="gender-filter"
+                        className={`
+                          py-1.5 px-3 text-xs font-bold rounded-lg border outline-none cursor-pointer
+                          ${
+                            isDark
+                              ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
+                              : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                          }
+                        `}
+                        value={filterGender}
+                        onChange={e => setFilterGender(e.target.value)}
+                      >
+                        <option value="ALL" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                          كافة الأصوات (All Genders)
+                        </option>
+                        <option value="MALE" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                          رجال (Male)
+                        </option>
+                        <option value="FEMALE" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                          نساء (Female)
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-xs font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>الصوت النشط:</span>
+                      <span className={`px-2.5 py-0.5 font-mono font-black text-xs rounded border ${
+                        isDark ? 'bg-yellow-400 text-black border-yellow-400' : 'bg-black text-yellow-400 border-black'
+                      }`}>
+                        {localVoice} 🎙️
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" role="radiogroup" aria-label="Voice Selection">
-                {filteredVoices.map((voice) => {
+
+              {/* Grid of Voices */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup">
+                {filteredVoices.map(voice => {
                   const isSelected = localVoice.toLowerCase() === voice.name.toLowerCase();
                   return (
-                    <div 
+                    <div
                       key={voice.name}
                       role="radio"
                       aria-checked={isSelected}
                       tabIndex={0}
                       onClick={() => handleSelectVoice(voice.name)}
-                      onKeyDown={(e) => {
+                      onKeyDown={e => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           handleSelectVoice(voice.name);
                         }
                       }}
                       className={`
-                        flex items-center justify-between p-3 border-2 border-bauhaus-black cursor-pointer transition-all select-none
-                        ${isSelected ? 'bg-bauhaus-black text-white shadow-hard-sm -translate-y-0.5' : 'bg-white hover:bg-bauhaus-yellow hover:text-bauhaus-black'}
+                        flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer select-none
+                        ${
+                          isSelected
+                            ? isDark
+                              ? 'bg-yellow-400/15 border-yellow-400 ring-2 ring-yellow-400/50 shadow-md'
+                              : 'bg-yellow-100 border-black ring-2 ring-black shadow-md'
+                            : isDark
+                            ? 'bg-[#121212] border-white/10 hover:border-yellow-500/50 hover:bg-[#181818]'
+                            : 'bg-white border-gray-300 hover:border-black hover:bg-yellow-50'
+                        }
                       `}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-5 h-5 flex-shrink-0 border-2 ${isSelected ? 'border-amber-400 bg-amber-400 text-black' : 'border-bauhaus-black bg-white'} rounded-full flex items-center justify-center transition-colors font-black text-[10px]`}>
+                        <div
+                          className={`w-5 h-5 flex-shrink-0 rounded-full flex items-center justify-center font-black text-[10px] border transition-colors ${
+                            isSelected
+                              ? 'bg-yellow-400 text-black border-yellow-400'
+                              : isDark
+                              ? 'border-gray-500 bg-black text-transparent'
+                              : 'border-black bg-white text-transparent'
+                          }`}
+                        >
                           {isSelected ? '✓' : ''}
                         </div>
-                        <div className="flex flex-col min-w-0">
+                        <div className="flex flex-col min-w-0 text-right">
                           <div className="flex items-center gap-1.5">
-                            <span className={`font-black text-xs truncate ${isSelected ? 'text-amber-300' : ''}`}>{voice.name}</span>
+                            <span className={`font-black text-xs sm:text-sm truncate ${
+                              isSelected
+                                ? isDark
+                                  ? 'text-yellow-400'
+                                  : 'text-black'
+                                : isDark
+                                ? 'text-white'
+                                : 'text-black'
+                            }`}>
+                              {voice.name}
+                            </span>
                             {isSelected && (
-                              <span className="px-1.5 py-0.2 bg-amber-400 text-slate-950 font-black text-[9px] rounded-xs uppercase">
+                              <span className={`px-1.5 py-0.2 font-black text-[9px] rounded uppercase ${
+                                isDark ? 'bg-yellow-400 text-black' : 'bg-black text-yellow-400'
+                              }`}>
                                 نشط ✓
                               </span>
                             )}
                           </div>
-                          <span className={`text-[10px] uppercase ${isSelected ? 'text-gray-300' : 'opacity-70'}`}>
+                          <span className={`text-[10px] uppercase font-bold mt-0.5 ${
+                            isSelected ? (isDark ? 'text-yellow-300' : 'text-gray-900') : (isDark ? 'text-gray-400' : 'text-gray-600')
+                          }`}>
                             {voice.ssmlGender === 'FEMALE' ? 'أنثى 👩' : 'رجل 👨'} • {voice.style}
                           </span>
                         </div>
                       </div>
+
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={(e) => {
+                          onClick={e => {
                             e.preventDefault();
                             e.stopPropagation();
                             playVoicePreview(voice.name);
                           }}
-                          className={`px-2 py-1 text-[10px] font-black border-2 border-current rounded transition-all flex items-center gap-1 cursor-pointer shadow-xs active:translate-y-0.5 ${
+                          className={`px-2.5 py-1 text-[10px] font-black rounded-lg border transition-all flex items-center gap-1 cursor-pointer active:scale-95 ${
                             previewPlayingVoice === voice.name
-                              ? 'bg-red-500 text-white border-red-700 animate-pulse'
-                              : 'bg-white text-black hover:bg-yellow-300'
+                              ? 'bg-red-600 text-white border-red-600 animate-pulse'
+                              : isDark
+                              ? 'bg-[#1e1e1e] text-yellow-400 border-white/20 hover:bg-yellow-400 hover:text-black hover:border-yellow-400'
+                              : 'bg-white text-black border-black hover:bg-yellow-400'
                           }`}
-                          title="استماع فوري مجاني لنبرة هذا الصوت بدون استهلاك توكنات"
+                          title="استماع فوري مجاني لنبرة هذا الصوت"
                         >
                           <span>{previewPlayingVoice === voice.name ? '⏹' : '▶'}</span>
-                          <span className="text-[9px] uppercase">{previewPlayingVoice === voice.name ? 'إيقاف' : 'معاينة'}</span>
+                          <span>{previewPlayingVoice === voice.name ? 'إيقاف' : 'معاينة'}</span>
                         </button>
                       </div>
                     </div>
@@ -394,14 +508,22 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             </div>
           )}
 
+          {/* TAB 2: VOICE CONTROLS & TUNING */}
           {activeTab === 'SETTINGS' && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b-4 border-bauhaus-black pb-3 bg-white p-4 shadow-sm">
+            <div className="space-y-6" dir="rtl">
+              <div
+                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border ${
+                  isDark
+                    ? 'bg-[#121212] border-yellow-500/30 text-white'
+                    : 'bg-white border-black text-black'
+                }`}
+              >
                 <div>
-                  <h3 className="text-lg md:text-xl font-black uppercase text-bauhaus-black">
-                    🎛️ Voice Controls & Tuning / لوحة التحكم بالصوت
+                  <h3 className={`text-base sm:text-lg font-black uppercase flex items-center gap-2 ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                    <span>🎛️</span>
+                    <span>Voice Controls & Tuning / لوحة التحكم بالصوت</span>
                   </h3>
-                  <p className="text-xs font-bold text-gray-500 uppercase mt-0.5">
+                  <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                     التحكم بسرعة الإلقاء، طبقة الصوت، والنبرة التعبيرية
                   </p>
                 </div>
@@ -419,215 +541,281 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                     };
                     setLocalVoiceSettings({ ...fallback });
                   }}
-                  className="px-3.5 py-2 bg-gray-100 hover:bg-bauhaus-yellow border-2 border-bauhaus-black text-xs font-black uppercase tracking-wide transition-all shadow-sm active:translate-y-0.5 cursor-pointer flex items-center gap-1.5"
-                  title="إرجاع كافة السلايدرات إلى القيم الافتراضية الثابتة"
+                  className={`px-3.5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+                    isDark
+                      ? 'bg-[#1a1a1a] border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
+                      : 'bg-white border-black text-black hover:bg-yellow-400'
+                  }`}
+                  title="استعادة كافة الإعدادات إلى القيم الافتراضية"
                 >
                   <span>↺</span>
-                  <span>Reset to Defaults / استعادة الافتراضي</span>
+                  <span>استعادة الافتراضي (Reset)</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Voice Adjustment */}
-                <div className="space-y-6">
-                  <h4 className="text-sm font-black uppercase tracking-wider text-bauhaus-red border-b-2 border-gray-300 pb-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                {/* Tone & Speed Adjustments */}
+                <div
+                  className={`p-4 rounded-xl border space-y-5 ${
+                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-white border-black text-black'
+                  }`}
+                >
+                  <h4 className={`text-sm font-black uppercase tracking-wider pb-1 border-b ${
+                    isDark ? 'text-yellow-400 border-white/10' : 'text-black border-black'
+                  }`}>
                     ضبط النبرة والسرعة (Tone & Speed)
                   </h4>
-                  
+
+                  {/* Pitch Slider */}
                   <div>
-                    <div className="flex justify-between mb-2">
-                      <label className="text-sm font-bold uppercase flex items-center gap-1.5">
-                        <span>Pitch (Tone) / طبقة الصوت</span>
-                        <span className="text-[10px] text-gray-500 font-bold">(الافتراضي: 0)</span>
+                    <div className="flex justify-between items-center mb-2">
+                      <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
+                        <span>Pitch / طبقة الصوت</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 0)</span>
                       </label>
-                      <span className="text-xs font-mono bg-bauhaus-black text-white px-2 py-0.5">{localVoiceSettings.pitch}</span>
+                      <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                      }`}>
+                        {localVoiceSettings.pitch}
+                      </span>
                     </div>
-                    <input 
-                      type="range" min="-20" max="20" step="1"
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-bauhaus-red"
+                    <input
+                      type="range"
+                      min="-20"
+                      max="20"
+                      step="1"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
                       value={localVoiceSettings.pitch}
-                      onChange={(e) => updateVoiceSetting('pitch', parseInt(e.target.value))}
+                      onChange={e => updateVoiceSetting('pitch', parseInt(e.target.value))}
                     />
                   </div>
 
+                  {/* Speed Slider */}
                   <div>
-                    <div className="flex justify-between mb-2">
-                      <label className="text-sm font-bold uppercase flex items-center gap-1.5">
+                    <div className="flex justify-between items-center mb-2">
+                      <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
                         <span>Speaking Speed / سرعة الإلقاء</span>
-                        <span className="text-[10px] text-gray-500 font-bold">(الافتراضي: 1.00x)</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 1.00x)</span>
                       </label>
-                      <span className="text-xs font-mono bg-bauhaus-black text-white px-2 py-0.5">{localVoiceSettings.speed}x</span>
+                      <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                      }`}>
+                        {localVoiceSettings.speed.toFixed(2)}x
+                      </span>
                     </div>
-                    <input 
-                      type="range" min="0.5" max="2.0" step="0.05"
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-bauhaus-blue"
+                    <input
+                      type="range"
+                      min="0.5"
+                      max="2.0"
+                      step="0.05"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
                       value={localVoiceSettings.speed}
-                      onChange={(e) => updateVoiceSetting('speed', parseFloat(e.target.value))}
+                      onChange={e => updateVoiceSetting('speed', parseFloat(e.target.value))}
                     />
-                    <div className="flex justify-between text-[10px] text-gray-500 font-bold uppercase mt-1">
+                    <div className={`flex justify-between text-[10px] font-bold uppercase mt-1 ${
+                      isDark ? 'text-gray-400' : 'text-gray-600'
+                    }`}>
                       <span>0.5x (بطيء جداً)</span>
-                      <span>1.0x (طبيعي متزن)</span>
+                      <span>1.0x (طبيعي)</span>
                       <span>2.0x (سريع جداً)</span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
                       {[
                         { val: 0.70, label: '0.70x (بطيء درامي)' },
                         { val: 0.85, label: '0.85x (تأني ملحمي)' },
-                        { val: 1.00, label: '1.00x (طبيعي - افتراضي)' },
+                        { val: 1.00, label: '1.00x (طبيعي)' },
                         { val: 1.15, label: '1.15x (حماسي)' },
                         { val: 1.30, label: '1.30x (إعلان خاطف)' },
-                      ].map(p => (
-                        <button
-                          key={p.val}
-                          type="button"
-                          onClick={() => updateVoiceSetting('speed', p.val)}
-                          className={`px-2 py-0.5 text-[10px] font-bold border transition-all cursor-pointer ${
-                            Math.abs(localVoiceSettings.speed - p.val) < 0.02
-                              ? 'bg-bauhaus-blue text-white border-bauhaus-black shadow-sm'
-                              : 'bg-white hover:bg-gray-100 border-gray-400 text-gray-800'
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
+                      ].map(p => {
+                        const isCurrent = Math.abs(localVoiceSettings.speed - p.val) < 0.02;
+                        return (
+                          <button
+                            key={p.val}
+                            type="button"
+                            onClick={() => updateVoiceSetting('speed', p.val)}
+                            className={`px-2 py-0.5 text-[10px] font-bold rounded border transition-all cursor-pointer ${
+                              isCurrent
+                                ? isDark
+                                  ? 'bg-yellow-400 text-black border-yellow-400 font-black'
+                                  : 'bg-black text-white border-black font-black'
+                                : isDark
+                                ? 'bg-[#181818] border-white/20 text-gray-200 hover:border-yellow-400'
+                                : 'bg-white border-gray-400 text-black hover:bg-yellow-100'
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
+                  {/* Intensity Slider */}
                   <div>
-                    <div className="flex justify-between mb-2">
-                      <label className="text-sm font-bold uppercase flex items-center gap-1.5">
+                    <div className="flex justify-between items-center mb-2">
+                      <label className="text-xs sm:text-sm font-bold uppercase flex items-center gap-1.5">
                         <span>Intensity / الشدة والحماس</span>
-                        <span className="text-[10px] text-gray-500 font-bold">(الافتراضي: 50%)</span>
+                        <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: 50%)</span>
                       </label>
-                      <span className="text-xs font-mono bg-bauhaus-black text-white px-2 py-0.5">{localVoiceSettings.intensity}%</span>
+                      <span className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
+                        isDark ? 'bg-yellow-400 text-black' : 'bg-black text-white'
+                      }`}>
+                        {localVoiceSettings.intensity}%
+                      </span>
                     </div>
-                    <input 
-                      type="range" min="0" max="100" step="1"
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-bauhaus-green"
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-yellow-400 bg-gray-700"
                       value={localVoiceSettings.intensity}
-                      onChange={(e) => updateVoiceSetting('intensity', parseInt(e.target.value))}
+                      onChange={e => updateVoiceSetting('intensity', parseInt(e.target.value))}
                     />
                   </div>
 
+                  {/* Overall Voice Style */}
                   <div>
-                    <label className="block text-sm font-bold uppercase mb-2 flex items-center justify-between">
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2 flex items-center justify-between">
                       <span>Overall Voice Style / النمط العام</span>
-                      <span className="text-[10px] text-gray-500 font-bold">(الافتراضي: Natural)</span>
+                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: Natural)</span>
                     </label>
-                    <select 
-                      className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
+                    <select
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none cursor-pointer
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
+                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                        }
+                      `}
                       value={localVoiceSettings.style}
-                      onChange={(e) => updateVoiceSetting('style', e.target.value)}
+                      onChange={e => updateVoiceSetting('style', e.target.value)}
                     >
-                      <option value="natural">Natural (طبيعي بشري)</option>
-                      <option value="cinematic">Cinematic (سينمائي ملحمي)</option>
-                      <option value="dramatic">Dramatic (درامي معبّر)</option>
-                      <option value="documentary">Documentary (وثائقي رزين)</option>
-                      <option value="newscast">Newscast (إخباري واضح)</option>
+                      <option value="natural" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Natural (طبيعي بشري)
+                      </option>
+                      <option value="cinematic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Cinematic (سينمائي ملحمي)
+                      </option>
+                      <option value="dramatic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Dramatic (درامي معبّر)
+                      </option>
+                      <option value="documentary" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Documentary (وثائقي رزين)
+                      </option>
+                      <option value="newscast" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Newscast (إخباري واضح)
+                      </option>
                     </select>
                   </div>
                 </div>
 
-                {/* Delivery Customization */}
-                <div className="space-y-6">
-                  <h4 className="text-sm font-black uppercase tracking-wider text-bauhaus-blue border-b-2 border-gray-300 pb-1">
+                {/* Tone & Purpose Characteristics */}
+                <div
+                  className={`p-4 rounded-xl border space-y-5 ${
+                    isDark ? 'bg-[#121212] border-white/10 text-white' : 'bg-white border-black text-black'
+                  }`}
+                >
+                  <h4 className={`text-sm font-black uppercase tracking-wider pb-1 border-b ${
+                    isDark ? 'text-yellow-400 border-white/10' : 'text-black border-black'
+                  }`}>
                     خصائص الأداء والهدف (Tone & Purpose)
                   </h4>
-                  
+
+                  {/* Voice Tone */}
                   <div>
-                    <label className="block text-sm font-bold uppercase mb-2 flex items-center justify-between">
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2 flex items-center justify-between">
                       <span>Voice Tone / نبرة الصوت</span>
-                      <span className="text-[10px] text-gray-500 font-bold">(الافتراضي: Warm)</span>
+                      <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>(الافتراضي: Warm)</span>
                     </label>
-                    <select 
-                      className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
+                    <select
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none cursor-pointer
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
+                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                        }
+                      `}
                       value={localVoiceSettings.tone}
-                      onChange={(e) => updateVoiceSetting('tone', e.target.value)}
+                      onChange={e => updateVoiceSetting('tone', e.target.value)}
                     >
-                      <option value="warm">Warm (دافئ وإنساني)</option>
-                      <option value="deep">Deep (رخيم وعميق)</option>
-                      <option value="sharp">Sharp (حاسم وحاد)</option>
-                      <option value="youthful">Youthful (شبابي حيوي)</option>
-                      <option value="mature">Mature (ناضج ووقور)</option>
-                      <option value="authoritative">Authoritative (سلطوي وموثوق)</option>
+                      <option value="warm" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Warm (دافئ وإنساني)
+                      </option>
+                      <option value="deep" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Deep (رخيم وعميق)
+                      </option>
+                      <option value="sharp" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Sharp (حاسم وحاد)
+                      </option>
+                      <option value="youthful" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Youthful (شبابي حيوي)
+                      </option>
+                      <option value="mature" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Mature (ناضج ووقور)
+                      </option>
+                      <option value="authoritative" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Authoritative (سلطوي وموثوق)
+                      </option>
                     </select>
                   </div>
 
-                <div>
-                  <label className="block text-sm font-bold uppercase mb-2">Dialect / Accent</label>
-                  <input 
-                    type="text"
-                    className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
-                    placeholder="e.g., British, Southern, Egyptian Arabic..."
-                    value={localVoiceSettings.dialect}
-                    onChange={(e) => updateVoiceSetting('dialect', e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-bold uppercase mb-2">Final Purpose</label>
-                  <select 
-                    className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
-                    value={localVoiceSettings.purpose}
-                    onChange={(e) => updateVoiceSetting('purpose', e.target.value)}
-                  >
-                    <option value="storytelling">Storytelling</option>
-                    <option value="advertisement">Advertisement</option>
-                    <option value="social media">Social Media Content</option>
-                    <option value="cinematic narration">Cinematic Narration</option>
-                    <option value="podcast">Podcast</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-          {activeTab === 'EMOTION' && (
-            <div className="space-y-8">
-              <div className="bg-white border-4 border-bauhaus-black p-6 shadow-hard-sm">
-                <div className="flex items-center justify-between mb-6">
+                  {/* Dialect / Accent */}
                   <div>
-                    <h3 className="text-xl font-bold uppercase">Emotion & Expression System</h3>
-                    <p className="text-xs font-bold text-gray-500 uppercase mt-1">Intelligently apply emotions to the voice performance</p>
-                  </div>
-                  <button 
-                    onClick={onAnalyzeEmotion}
-                    disabled={isAnalyzingEmotion}
-                    className={`
-                      px-6 py-3 font-bold uppercase text-sm border-4 border-bauhaus-black shadow-hard-sm transition-all
-                      ${isAnalyzingEmotion ? 'bg-gray-200 cursor-wait' : 'bg-bauhaus-yellow hover:-translate-y-1 hover:shadow-hard'}
-                    `}
-                  >
-                    {isAnalyzingEmotion ? 'Analyzing...' : '✨ Auto-Analyze Text'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div>
-                    <label className="block text-sm font-bold uppercase mb-2">Detected / Manual Emotion</label>
-                    <input 
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2">
+                      Dialect / Accent / اللهجة واللكنة
+                    </label>
+                    <input
                       type="text"
-                      className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
-                      placeholder="e.g., Excited, Somber, Urgent..."
-                      value={localEmotionSettings.manualEmotion || ''}
-                      onChange={(e) => updateEmotionSetting('manualEmotion', e.target.value)}
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
+                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                        }
+                      `}
+                      placeholder="e.g., Modern Standard Arabic, Egyptian, British..."
+                      value={localVoiceSettings.dialect}
+                      onChange={e => updateVoiceSetting('dialect', e.target.value)}
                     />
-                    <p className="text-[10px] font-bold uppercase text-gray-400 mt-2">You can manually override the detected emotion here.</p>
                   </div>
 
+                  {/* Final Purpose */}
                   <div>
-                    <label className="block text-sm font-bold uppercase mb-2">Emotional Style</label>
-                    <select 
-                      className="w-full p-3 border-4 border-bauhaus-black font-bold bg-white"
-                      value={localEmotionSettings.emotionalStyle}
-                      onChange={(e) => updateEmotionSetting('emotionalStyle', e.target.value)}
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2">
+                      Final Purpose / الغرض الإخراجي
+                    </label>
+                    <select
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none cursor-pointer
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
+                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                        }
+                      `}
+                      value={localVoiceSettings.purpose}
+                      onChange={e => updateVoiceSetting('purpose', e.target.value)}
                     >
-                      <option value="natural">Natural</option>
-                      <option value="dramatic">Dramatic</option>
-                      <option value="calm">Calm</option>
-                      <option value="intense">Intense</option>
-                      <option value="cinematic">Cinematic</option>
+                      <option value="storytelling" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Storytelling (رواية وسرد)
+                      </option>
+                      <option value="advertisement" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Advertisement (إعلانات تجارية)
+                      </option>
+                      <option value="social media" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Social Media Content (ريلز وسوشيال)
+                      </option>
+                      <option value="cinematic narration" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Cinematic Narration (تعليق سينمائي فخم)
+                      </option>
+                      <option value="podcast" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Podcast (بودكاست وحوار)
+                      </option>
                     </select>
                   </div>
                 </div>
@@ -635,188 +823,264 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             </div>
           )}
 
-          {activeTab === 'API' && (
-            <div className="space-y-6">
-              <div className="bg-white border-4 border-bauhaus-black p-6 shadow-hard-sm">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-xl font-bold uppercase">Gemini API Integration</h3>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold uppercase">{useCustomApiKey ? 'Active' : 'Inactive'}</span>
-                    <button 
-                      onClick={() => onUseCustomApiKeyChange(!useCustomApiKey)}
-                      className={`w-14 h-7 border-4 border-bauhaus-black relative transition-colors ${useCustomApiKey ? 'bg-bauhaus-green' : 'bg-gray-300'}`}
-                      title="Toggle between default and custom Gemini API key"
+          {/* TAB 3: EMOTION & EXPRESSION */}
+          {activeTab === 'EMOTION' && (
+            <div className="space-y-6" dir="rtl">
+              <div
+                className={`p-5 rounded-xl border space-y-5 ${
+                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-white border-black text-black'
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+                  <div>
+                    <h3 className={`text-base sm:text-lg font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                      🎭 Emotion & Expression System / نظام المشاعر والتعبير
+                    </h3>
+                    <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                      تطبيق المشاعر الذكية لتوجيه الأداء الصوتي بشكل إنساني واقعي
+                    </p>
+                  </div>
+                  <button
+                    onClick={onAnalyzeEmotion}
+                    disabled={isAnalyzingEmotion}
+                    className={`px-4 py-2 font-black uppercase text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+                      isDark
+                        ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+                        : 'bg-black text-yellow-400 hover:bg-gray-800'
+                    }`}
+                  >
+                    <span>{isAnalyzingEmotion ? '⏳' : '✨'}</span>
+                    <span>{isAnalyzingEmotion ? 'جاري التحليل...' : 'تحليل المشاعر تلقائياً'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2">
+                      Detected / Manual Emotion / المشاعر المحددة
+                    </label>
+                    <input
+                      type="text"
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
+                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                        }
+                      `}
+                      placeholder="e.g., Excited, Somber, Urgent, حماسي، فخور..."
+                      value={localEmotionSettings.manualEmotion || ''}
+                      onChange={e => updateEmotionSetting('manualEmotion', e.target.value)}
+                    />
+                    <p className={`text-[10px] mt-1.5 font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                      يمكنك كتابة المشاعر يدوياً لتوجيه نبرة الذكاء الاصطناعي بدقة.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold uppercase mb-2">
+                      Emotional Style / النمط التعبيري
+                    </label>
+                    <select
+                      className={`
+                        w-full p-2.5 sm:p-3 rounded-lg border font-bold text-xs sm:text-sm outline-none cursor-pointer
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white focus:border-yellow-400'
+                            : 'bg-white border-black text-black focus:ring-2 focus:ring-black'
+                        }
+                      `}
+                      value={localEmotionSettings.emotionalStyle}
+                      onChange={e => updateEmotionSetting('emotionalStyle', e.target.value)}
                     >
-                      <div className={`absolute top-0.5 w-4 h-4 bg-white border-2 border-bauhaus-black transition-all ${useCustomApiKey ? 'left-7' : 'left-0.5'}`} />
+                      <option value="natural" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Natural (طبيعي متزن)
+                      </option>
+                      <option value="cinematic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Cinematic (سينمائي فخم)
+                      </option>
+                      <option value="dramatic" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Dramatic (درامي مؤثر)
+                      </option>
+                      <option value="calm" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Calm (هادئ ومطمئن)
+                      </option>
+                      <option value="intense" className={isDark ? 'bg-black text-white' : 'bg-white text-black'}>
+                        Intense (قوي ومشتعل)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: API KEY INTEGRATION */}
+          {activeTab === 'API' && (
+            <div className="space-y-6" dir="rtl">
+              <div
+                className={`p-5 rounded-xl border space-y-5 ${
+                  isDark ? 'bg-[#121212] border-yellow-500/30 text-white' : 'bg-white border-black text-black'
+                }`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <h3 className={`text-base sm:text-lg font-black uppercase ${isDark ? 'text-yellow-400' : 'text-black'}`}>
+                    🔑 Gemini API Key Integration / مفتاح Google Gemini
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                      {useCustomApiKey ? 'المفتاح الخاص نشط' : 'المفتاح الافتراضي نشط'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onUseCustomApiKeyChange(!useCustomApiKey)}
+                      className={`w-12 h-6 rounded-full relative transition-colors cursor-pointer border ${
+                        useCustomApiKey
+                          ? 'bg-yellow-400 border-yellow-400'
+                          : isDark
+                          ? 'bg-gray-800 border-gray-600'
+                          : 'bg-gray-300 border-gray-400'
+                      }`}
+                    >
+                      <div
+                        className={`absolute top-0.5 w-4 h-4 rounded-full transition-all ${
+                          useCustomApiKey
+                            ? 'right-6 bg-black'
+                            : 'right-1 bg-white'
+                        }`}
+                      />
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  {/* Live API Health & Connection Indicator */}
-                  <div className={`p-4 border-4 border-bauhaus-black flex flex-col md:flex-row items-center justify-between gap-3 ${
-                    apiHealth === 'CONNECTED' ? 'bg-emerald-50 border-emerald-800' : apiHealth === 'DISCONNECTED' ? 'bg-red-50 border-red-800' : 'bg-yellow-50'
-                  }`}>
-                    <div className="flex items-center gap-3">
-                      <div className="relative flex h-4 w-4 items-center justify-center">
-                        {apiHealth === 'CONNECTED' ? (
-                          <>
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 shadow-[0_0_10px_#10b981] border border-white"></span>
-                          </>
-                        ) : apiHealth === 'DISCONNECTED' ? (
-                          <>
-                            <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-red-600 shadow-[0_0_10px_#ef4444] border border-white"></span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="animate-pulse relative inline-flex rounded-full h-3.5 w-3.5 bg-yellow-500 border border-white"></span>
-                          </>
-                        )}
+                {/* Connection Status Card */}
+                <div
+                  className={`p-4 rounded-xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-3 ${
+                    apiHealth === 'CONNECTED'
+                      ? isDark
+                        ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                        : 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                      : apiHealth === 'DISCONNECTED'
+                      ? isDark
+                        ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                        : 'bg-rose-50 border-rose-500 text-rose-900'
+                      : isDark
+                      ? 'bg-yellow-950/30 border-yellow-500/40 text-yellow-300'
+                      : 'bg-yellow-50 border-yellow-500 text-yellow-900'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">
+                      {apiHealth === 'CONNECTED' ? '🟢' : apiHealth === 'DISCONNECTED' ? '🔴' : '🟡'}
+                    </span>
+                    <div>
+                      <div className="font-black text-xs uppercase tracking-wider">
+                        حالة الاتصال: {apiHealth === 'CONNECTED' ? 'متصل بنجاح (CONNECTED)' : apiHealth === 'DISCONNECTED' ? 'مفصول / غير مربوط (DISCONNECTED)' : 'جاري الفحص...'}
                       </div>
-                      <div>
-                        <div className="font-black text-xs uppercase tracking-wider">
-                          حالة اتصال الـ API: {
-                            apiHealth === 'CONNECTED' ? '🟢 متصل وشغال (CONNECTED)' : 
-                            apiHealth === 'DISCONNECTED' ? '🔴 غير مربوط / مفصول (DISCONNECTED)' : 
-                            '🟡 جاري الفحص (CHECKING...)'
-                          }
-                        </div>
-                        <div className="text-[11px] text-gray-600 font-bold">
-                          {apiHealth === 'CONNECTED' 
-                            ? 'تم التحقق من ربط Gemini API بنجاح، يمكنك توليد التعليق الصوتي بكامل الميزات.'
-                            : apiHealth === 'DISCONNECTED'
-                              ? 'الـ API غير مربوط أو تجاوز سقف الاستهلاك الشهري (Spend Cap 429). يعمل النظام حالياً بنمط الاستوديو الاحتياطي المجاني 24kHz.'
-                              : 'جاري فحص الاتصال بالخادم ونموذج Gemini 2.5 Flash TTS...'
-                          }
-                        </div>
+                      <div className="text-[11px] font-bold mt-0.5 opacity-80">
+                        {apiHealth === 'CONNECTED'
+                          ? 'تم ربط Gemini Cloud API بنجاح، يمكنك توليد الأصوات السينمائية مباشرة.'
+                          : 'تأكد من إدخال مفتاح صالح ورفع سقف المصروفات الشهري (Spend Cap) في Google AI Studio.'}
                       </div>
                     </div>
-                    {onRecheckHealth && (
-                      <button 
-                        type="button"
-                        onClick={onRecheckHealth}
-                        className="px-3 py-1.5 bg-bauhaus-black text-white text-[10px] font-bold uppercase hover:bg-bauhaus-blue transition-all whitespace-nowrap shadow-sm cursor-pointer"
-                      >
-                        🔄 إعادة فحص الاتصال
-                      </button>
-                    )}
                   </div>
 
-                  {/* Spending Cap & Quota Guidance Card */}
-                  <div className="p-4 bg-amber-50 border-4 border-amber-600 space-y-3" dir="rtl">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">⚠️</span>
-                      <h4 className="font-black text-sm uppercase text-amber-950">
-                        إدارة سقف المصروفات الشهري لـ Google Gemini (Spending Cap 429)
-                      </h4>
+                  {onRecheckHealth && (
+                    <button
+                      type="button"
+                      onClick={onRecheckHealth}
+                      className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg border transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                        isDark
+                          ? 'bg-black border-yellow-500/40 text-yellow-400 hover:bg-yellow-400 hover:text-black'
+                          : 'bg-white border-black text-black hover:bg-black hover:text-white'
+                      }`}
+                    >
+                      🔄 إعادة فحص الاتصال
+                    </button>
+                  )}
+                </div>
+
+                {/* API Key Input Box */}
+                <div className="space-y-3">
+                  <label htmlFor="api-key-input" className={`block text-xs font-bold uppercase ${isDark ? 'text-gray-300' : 'text-black'}`}>
+                    Gemini API Key (يبدأ بـ AIza...)
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="api-key-input"
+                      type={showKey ? 'text' : 'password'}
+                      className={`
+                        w-full p-3 font-mono text-sm rounded-lg border outline-none
+                        ${
+                          isDark
+                            ? 'bg-[#161616] border-white/20 text-white placeholder-gray-500 focus:border-yellow-400'
+                            : 'bg-white border-black text-black placeholder-gray-400 focus:ring-2 focus:ring-black'
+                        }
+                      `}
+                      placeholder="AIzaSy..."
+                      value={tempApiKey}
+                      onChange={e => setTempApiKey(e.target.value)}
+                      autoComplete="off"
+                      spellCheck="false"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowKey(!showKey)}
+                      className={`absolute left-3 top-1/2 -translate-y-1/2 px-2 py-0.5 text-[10px] font-bold rounded border cursor-pointer ${
+                        isDark ? 'bg-black border-white/20 text-gray-300' : 'bg-gray-100 border-black text-black'
+                      }`}
+                    >
+                      {showKey ? 'إخفاء' : 'إظهار'}
+                    </button>
+                  </div>
+
+                  {saveStatusMessage && (
+                    <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 text-emerald-300 text-xs font-bold rounded-lg">
+                      {saveStatusMessage}
                     </div>
-                    <p className="text-xs text-amber-900 font-bold leading-relaxed">
-                      عند ظهور خطأ 429، فهذا يعني أن مشروعك في Google Cloud وصل لسقف المصروفات الشهري ($0.00 الافتراضي).
-                      يمكنك رفعه فورياً ليعمل صوت Gemini السينمائي، أو إنشاء مفتاح جديد لمشروع آخر:
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <a
-                        href="https://ai.studio/spend"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black font-black text-xs uppercase border-2 border-black shadow-hard-sm transition-all cursor-pointer"
-                      >
-                        إدارة ورفع سقف المصروفات في Google AI Studio ↗
-                      </a>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                    <div className="text-[11px] font-bold">
+                      ليس لديك مفتاح؟{' '}
                       <a
                         href="https://aistudio.google.com/app/apikey"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2 bg-white hover:bg-gray-100 text-black font-black text-xs uppercase border-2 border-black shadow-hard-sm transition-all cursor-pointer"
+                        className="text-yellow-400 underline hover:text-yellow-300"
                       >
-                        إنشاء مفتاح مجاني جديد ↗
+                        أنشئ مفتاحاً مجانياً من Google AI Studio ↗
                       </a>
                     </div>
-                  </div>
 
-                  {/* Direct API Key Setup & Connection */}
-                  <div className="bg-white border-4 border-bauhaus-black p-5 shadow-hard-sm space-y-4">
-                    <div className="flex items-center justify-between border-b-2 border-gray-200 pb-2">
-                      <h4 className="font-black uppercase text-sm text-bauhaus-black flex items-center gap-2">
-                        🔑 ربط وتفعيل مفتاح Gemini API مباشرة
-                      </h4>
-                      <span className="text-[10px] font-mono bg-bauhaus-yellow px-2 py-0.5 border border-bauhaus-black font-bold">
-                        Flash-Lite Ready
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-gray-700 font-bold leading-relaxed" dir="rtl">
-                      ألصق مفتاح Gemini API الخاص بك هنا لتفعيله فورياً. سيتم حفظ المفتاح محلياً وتحديث الخادم واللمبة الخضراء 🟢 تلقائياً.
-                    </p>
-
-                    <div className="relative">
-                      <label 
-                        htmlFor="api-key-input"
-                        className="block text-xs font-bold uppercase mb-1 text-gray-800"
-                      >
-                        Gemini API Key (يبدأ بـ AIza...)
-                      </label>
-                      <input 
-                        id="api-key-input"
-                        type={showKey ? "text" : "password"}
-                        className="w-full p-3.5 border-4 border-bauhaus-black font-mono text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow"
-                        placeholder="AIzaSy..."
-                        value={tempApiKey}
-                        onChange={(e) => setTempApiKey(e.target.value)}
-                        autoComplete="off"
-                        spellCheck="false"
-                      />
-                      <button 
+                    <div className="flex gap-2 w-full sm:w-auto">
+                      <button
                         type="button"
-                        onClick={() => setShowKey(!showKey)}
-                        className="absolute right-3 top-[34px] px-2 py-1 text-[10px] font-bold uppercase bg-gray-200 hover:bg-gray-300 border border-black cursor-pointer"
+                        onClick={() => {
+                          setTempApiKey('');
+                          onCustomApiKeyChange('');
+                          localStorage.removeItem('synergy_custom_api_key');
+                          setSaveStatusMessage(null);
+                        }}
+                        className={`px-4 py-2 font-bold text-xs rounded-lg border transition-all cursor-pointer ${
+                          isDark ? 'bg-[#1e1e1e] border-white/20 text-gray-300 hover:text-white' : 'bg-white border-black text-black hover:bg-gray-100'
+                        }`}
                       >
-                        {showKey ? 'إخفاء' : 'إظهار'}
+                        مسح
                       </button>
-                    </div>
-
-                    {saveStatusMessage && (
-                      <div className="p-3 bg-emerald-100 border-2 border-emerald-500 text-emerald-950 text-xs font-bold" dir="rtl">
-                        {saveStatusMessage}
-                      </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                      <div className="text-[11px] text-gray-600 font-bold">
-                        ليس لديك مفتاح؟{' '}
-                        <a 
-                          href="https://aistudio.google.com/app/apikey" 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="text-bauhaus-blue underline hover:text-bauhaus-red"
-                        >
-                          أنشئ مفتاحاً مجانياً من Google AI Studio ↗
-                        </a>
-                      </div>
-
-                      <div className="flex gap-2 w-full sm:w-auto">
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            setTempApiKey('');
-                            onCustomApiKeyChange('');
-                            localStorage.removeItem('synergy_custom_api_key');
-                            setSaveStatusMessage(null);
-                          }}
-                          className="px-4 py-2.5 bg-white text-bauhaus-black border-2 border-bauhaus-black font-bold uppercase text-xs hover:bg-gray-100 transition-all cursor-pointer"
-                        >
-                          مسح
-                        </button>
-                        <button 
-                          type="button"
-                          disabled={isSavingKey}
-                          onClick={handleSaveApiKey}
-                          className="px-6 py-2.5 bg-bauhaus-black text-white font-black uppercase text-xs hover:bg-bauhaus-green border-2 border-bauhaus-black transition-all shadow-hard-sm cursor-pointer disabled:opacity-50"
-                        >
-                          {isSavingKey ? 'جاري الفحص والتفعيل...' : '💾 حفظ وتفعيل المفتاح الآن'}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        disabled={isSavingKey}
+                        onClick={handleSaveApiKey}
+                        className={`px-5 py-2 font-black text-xs uppercase rounded-lg border transition-all cursor-pointer shadow-sm active:scale-95 ${
+                          isDark
+                            ? 'bg-yellow-400 border-yellow-400 text-black hover:bg-yellow-300'
+                            : 'bg-black border-black text-yellow-400 hover:bg-gray-800'
+                        }`}
+                      >
+                        {isSavingKey ? 'جاري الفحص والتفعيل...' : '💾 حفظ وتفعيل المفتاح الآن'}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -826,17 +1090,28 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t-4 border-bauhaus-black bg-white flex flex-col sm:flex-row justify-between items-center gap-3 flex-shrink-0">
-          <div className="text-xs font-bold uppercase text-gray-500">
-            {hasChanges ? '⚠️ توجد تعديلات معلقة لم تُحفظ بعد' : '✓ كافة الإعدادات محدثة وجاهزة'}
+        <div
+          className={`p-3.5 sm:p-4 border-t flex flex-col sm:flex-row justify-between items-center gap-3 flex-shrink-0 ${
+            isDark ? 'bg-[#121212] border-yellow-500/20 text-white' : 'bg-white border-black text-black'
+          }`}
+          dir="rtl"
+        >
+          <div className="text-xs font-bold">
+            {hasChanges ? (
+              <span className="text-yellow-400">⚠️ توجد تعديلات معلقة لم تُحفظ بعد</span>
+            ) : (
+              <span className="text-emerald-400">✓ كافة الإعدادات محدثة وجاهزة</span>
+            )}
           </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-            <button 
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <button
               type="button"
               onClick={onClose}
-              className="font-bold uppercase text-xs md:text-sm px-4 py-2 border-2 border-transparent hover:underline text-gray-600 hover:text-bauhaus-black cursor-pointer"
+              className={`px-4 py-2 text-xs sm:text-sm font-bold uppercase transition-colors cursor-pointer ${
+                isDark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-black'
+              }`}
             >
-              Cancel / إلغاء
+              إلغاء / Cancel
             </button>
             <button
               type="button"
@@ -844,9 +1119,13 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 handleApply();
                 onClose();
               }}
-              className="py-2.5 px-6 bg-bauhaus-black hover:bg-bauhaus-red text-white font-black text-xs md:text-sm uppercase border-2 border-bauhaus-black shadow-hard-sm active:translate-y-0.5 transition-all cursor-pointer"
+              className={`px-6 py-2.5 font-black text-xs sm:text-sm uppercase rounded-lg shadow-sm transition-all cursor-pointer active:scale-95 ${
+                isDark
+                  ? 'bg-yellow-400 hover:bg-yellow-300 text-black'
+                  : 'bg-black hover:bg-gray-800 text-yellow-400'
+              }`}
             >
-              💾 Save Configuration / حفظ وتطبيق الإعدادات
+              💾 حفظ وتطبيق الإعدادات
             </button>
           </div>
         </div>
