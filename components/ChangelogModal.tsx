@@ -60,6 +60,38 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
             </ul>
           </div>
 
+          {/* Version 2.1.0 Entry */}
+          <div className="border-3 border-yellow-400 bg-[#262626] p-4 shadow-hard-sm text-[#f5f5f4]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-yellow-400/40 pb-2.5 mb-3">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 bg-yellow-400 text-black font-mono font-black text-xs border border-black rounded-xs">
+                  v2.1.0
+                </span>
+                <span className="font-black text-sm text-yellow-400">
+                  تحديث الواجهة السينمائية ونمط جرافيت الحريري المات (Silk Graphite & Industrial Matte)
+                </span>
+              </div>
+              <span className="text-[10px] font-bold text-yellow-400/80 font-mono">2026-11-23</span>
+            </div>
+
+            <div className="space-y-3 leading-relaxed">
+              <div>
+                <h4 className="font-black text-xs text-yellow-400 uppercase mb-1 flex items-center gap-1">
+                  <span>🎨</span>
+                  <span>المميزات والتحسينات البصرية الجديدة:</span>
+                </h4>
+                <ul className="list-disc list-inside space-y-1 text-[#e5e5e5] font-semibold pr-1">
+                  <li><strong>نمط جرافيت الحريري المات (Silk Graphite):</strong> استبدال الخلفيات البيضاء الساطعة بأسطح كربونية دافئة (#1E1E1E / #262626) مريحة جداً للعين مع نصوص حجرية (#F5F5F4).</li>
+                  <li><strong>شريط الإجراءات الموحد (Action Bar):</strong> توحيد الصناديق الأربعة بتصميم باوهاوس أصفر وأسود صلب مع ظلال هارد بارزة (معاينة التعليمات، محدد اللغة، تشكيل النص، والدراماتايز).</li>
+                  <li><strong>قائمة اللغة التفاعلية (Language Dropdown):</strong> قائمة منسدلة حديثة مع بحث فوري، تصنيفات للغات العالم، واختيار مباشر يحدث المعطيات تلقائياً.</li>
+                  <li><strong>محاذاة كروت البريسيتات مع ستايل Movie Trailer:</strong> بطاقات سينمائية بإطار أصفر دائري ونقطة مؤشر صفراء وأيقونة متطابقة بدقة.</li>
+                  <li><strong>توحيد كافة النوافذ والاستوديوهات الفرعية:</strong> تطبيق النمط الداكن المريح على نافذة الإعدادات، سجل الاستهلاك، استوديو البودكاست الثنائي، وبروفايل المخرج.</li>
+                  <li><strong>أرشفة خماسية مستقلة وقابلة للتراجع (v1.0.0, v1.0.1-beta, v2.0.0, v2.0.1, v2.1.0):</strong> عزل كل إصدار في مجلد منفصل تماماً في Google Drive وعبر وسوم Git Tags لضمان إمكانية الرجوع الفوري لأي إصدار سابق عند الحاجة.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
           {/* Version 2.0.0 Entry */}
           <div className="border-3 border-bauhaus-black bg-[#262626] p-4 shadow-sm text-[#f5f5f4]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#383838] pb-2.5 mb-3">

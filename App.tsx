@@ -1335,7 +1335,7 @@ const App: React.FC = () => {
                   <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs">
                     CINEMA V.O
                   </span>
-                  <span className="text-[10px] font-mono text-gray-400 font-bold">v2.0.0</span>
+                  <span className="text-[10px] font-mono text-yellow-400 font-black">v2.1.0</span>
                 </div>
               </div>
 
