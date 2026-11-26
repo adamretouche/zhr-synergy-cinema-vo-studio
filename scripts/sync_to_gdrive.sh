@@ -38,14 +38,14 @@ if [ -f "$CHECKPOINT_DOC" ]; then
     echo "✔ تم نسخ وثيقة نقطة المراجعة الفنية إلى مجلد Documentation."
 fi
 
-# 3. حفظ النسخ التاريخية الخمس مجمدة ومستقلة تماماً عبر git archive
-ALL_VERSIONS=("v1.0.0" "v1.0.1-beta" "v2.0.0" "v2.0.1" "v2.1.0")
+# 3. حفظ النسخ التاريخية المستقلة تماماً عبر git archive
+ALL_VERSIONS=("v1.0.0" "v1.0.1-beta" "v2.0.0" "v2.0.1" "v2.1.0" "v2.1.1")
 
 for VER in "${ALL_VERSIONS[@]}"; do
     TARGET_VER_DIR="$DEST_ROOT/Versions/$VER"
     
     # إذا كانت النسخة غير موجودة، أو إذا كانت v2.0.0 بحاجة لإعادة استخراج نقية من الـ tag
-    if [ ! -f "$TARGET_VER_DIR/package.json" ] || [ "$VER" == "v2.0.0" -a "$(node -p "require('$TARGET_VER_DIR/package.json').version" 2>/dev/null)" != "2.0.0" ] || [ "$VER" == "v2.1.0" ]; then
+    if [ ! -f "$TARGET_VER_DIR/package.json" ] || [ "$VER" == "v2.0.0" -a "$(node -p "require('$TARGET_VER_DIR/package.json').version" 2>/dev/null)" != "2.0.0" ] || [ "$VER" == "v2.1.0" ] || [ "$VER" == "v2.1.1" ]; then
         echo "▶ جاري استخراج وتثبيت النسخة المستقلة $VER في Versions/$VER..."
         rm -rf "$TARGET_VER_DIR"
         mkdir -p "$TARGET_VER_DIR"

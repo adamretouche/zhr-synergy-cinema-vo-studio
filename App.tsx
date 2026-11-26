@@ -22,7 +22,8 @@ import { MultiSpeakerStudio } from './components/MultiSpeakerStudio';
 import { DirectorProfileStudio } from './components/DirectorProfileStudio';
 import { DocumentationView } from './components/DocumentationView';
 import { LanguageSelector } from './components/LanguageSelector';
-import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, transcribeAudioToSrt } from './services/geminiService';
+import { StudioLockScreen } from './components/StudioLockScreen';
+import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
 import { getCachedAudio, saveToCache, generateCacheKey, clearAllAudioCache } from './lib/audioCache';
 import { 
   INTRO_STYLES, 
@@ -71,6 +72,46 @@ const EqualizerBars: React.FC<{ isPlaying: boolean }> = ({ isPlaying }) => (
 );
 
 const App: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkAuthStatus = async () => {
+      try {
+        const token = getStudioAuthToken();
+        const res = await fetch('/api/auth/status', {
+          headers: token ? { 'x-studio-token': token } : {}
+        });
+        const data = await res.json();
+        if (isMounted) {
+          if (data.authRequired && !data.authenticated) {
+            setIsAuthenticated(false);
+          } else {
+            setIsAuthenticated(true);
+          }
+        }
+      } catch (err) {
+        console.warn('Auth status check error:', err);
+        if (isMounted) setIsAuthenticated(true);
+      } finally {
+        if (isMounted) setIsAuthChecking(false);
+      }
+    };
+    checkAuthStatus();
+    return () => { isMounted = false; };
+  }, []);
+
+  const handleLogout = async () => {
+    if (window.confirm('هل تريد قفل الاستوديو والعودة لشاشة كلمة المرور؟')) {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch {}
+      setStudioAuthToken('');
+      setIsAuthenticated(false);
+    }
+  };
+
   const [currentStyle, setCurrentStyle] = useState<IntroStyle>(INTRO_STYLES[0]);
   const [text, setText] = useState<string>(INTRO_STYLES[0].templateText);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -1312,6 +1353,26 @@ const App: React.FC = () => {
   const isCustomMode = currentStyle.id === 'custom';
   const isArabic = isArabicText(text);
 
+  if (isAuthChecking) {
+    return (
+      <div dir="rtl" className="min-h-screen w-full bg-[#0B0F17] flex flex-col items-center justify-center p-4 text-white font-sans">
+        <div className="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-4" />
+        <span className="text-xs font-black text-gray-300">جاري التحقق من أمان الاستوديو...</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <StudioLockScreen
+        onAuthenticated={(token) => {
+          setStudioAuthToken(token);
+          setIsAuthenticated(true);
+        }}
+      />
+    );
+  }
+
   return (
     <div className={`flex flex-col font-sans h-screen w-full overflow-hidden transition-colors duration-200 ${
       theme === 'dark' 
@@ -1515,6 +1576,14 @@ const App: React.FC = () => {
                   title="تصدير AI Studio"
                 >
                   📦
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="p-1.5 rounded-lg border border-red-500/40 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-xs transition-colors cursor-pointer"
+                  title="قفل الاستوديو (Lock Studio)"
+                >
+                  🔒
                 </button>
               </div>
             </div>

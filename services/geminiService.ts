@@ -4,6 +4,29 @@
 */
 import { VoiceSettings, EmotionSettings, DramaticDirectionResult } from "../types";
 
+export const getStudioAuthToken = (): string => {
+  return localStorage.getItem('synergy_auth_token') || '';
+};
+
+export const setStudioAuthToken = (token: string): void => {
+  if (token) {
+    localStorage.setItem('synergy_auth_token', token);
+  } else {
+    localStorage.removeItem('synergy_auth_token');
+  }
+};
+
+const getCommonHeaders = (): Record<string, string> => {
+  const token = getStudioAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['x-studio-token'] = token;
+  }
+  return headers;
+};
+
 // Audio Decoding Helper
 function decode(base64: string): Uint8Array {
   const binaryString = atob(base64);
@@ -127,9 +150,7 @@ export const generateSpeech = async (
 ): Promise<GeneratedAudio> => {
   const response = await fetch('/api/gemini/generate-speech', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     signal,
     body: JSON.stringify({
       text,
@@ -185,9 +206,7 @@ export const analyzeDramaticDirection = async (
 ): Promise<DramaticDirectionResult> => {
   const response = await fetch('/api/gemini/analyze-dramatic', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ text, stylePrompt, apiKey }),
   });
 
@@ -205,9 +224,7 @@ export const analyzeDramaticDirection = async (
 export const analyzeEmotion = async (text: string, apiKey?: string): Promise<{ emotion: string; style: string }> => {
   const response = await fetch('/api/gemini/analyze-emotion', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ text, apiKey }),
   });
 
@@ -235,9 +252,7 @@ export const convertAudioToMp3 = async (
 ): Promise<Blob> => {
   const response = await fetch('/api/gemini/to-mp3', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ audioBase64: rawAudioBase64, sampleRate }),
   });
 
@@ -266,9 +281,7 @@ export const generateMultiSpeakerSpeech = async (
 ): Promise<GeneratedAudio> => {
   const response = await fetch('/api/gemini/generate-multispeaker', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     signal,
     body: JSON.stringify({
       dialogueText,
@@ -324,9 +337,7 @@ export const generateDialogueScript = async (
 ): Promise<string> => {
   const response = await fetch('/api/gemini/generate-dialogue', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ topic, style, speaker1Name, speaker2Name, apiKey }),
   });
 
@@ -348,9 +359,7 @@ export const tashkeelArabicScript = async (
 ): Promise<string> => {
   const response = await fetch('/api/gemini/tashkeel', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ text, apiKey }),
   });
 
@@ -380,9 +389,7 @@ export const transcribeAudioToSrt = async (
 ): Promise<TranscribeResult> => {
   const response = await fetch('/api/audio/transcribe-srt', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: getCommonHeaders(),
     body: JSON.stringify({ audioData: audioBase64, language }),
   });
 

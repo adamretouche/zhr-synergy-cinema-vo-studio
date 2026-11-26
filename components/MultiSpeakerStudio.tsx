@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ALL_VOICES } from '../voices';
 import {
   generateMultiSpeakerSpeech,
@@ -12,6 +12,8 @@ import {
   convertAudioToMp3,
 } from '../services/geminiService';
 import { BauhausButton, DownloadIcon } from './BauhausComponents';
+import { CommandTagsBar } from './CommandTagsBar';
+import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
 
 interface MultiSpeakerStudioProps {
   apiKey?: string;
@@ -64,17 +66,8 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   uiStyle = 'modern',
 }) => {
   const isDark = theme === 'dark';
-  const [speaker1, setSpeaker1] = useState({
-    name: 'سارة',
-    voice: 'sulafat',
-    personality: 'متحمسة ومشرقة ذات طاقة عالية',
-  });
-
-  const [speaker2, setSpeaker2] = useState({
-    name: 'خالد',
-    voice: 'charon',
-    personality: 'هادئ، عميق النبرة، ورزين',
-  });
+  const [speaker1, setSpeaker1] = useState(PRESET_DIALOGUES[0].speaker1);
+  const [speaker2, setSpeaker2] = useState(PRESET_DIALOGUES[0].speaker2);
 
   const [script, setScript] = useState<string>(PRESET_DIALOGUES[0].script);
   const [topicPrompt, setTopicPrompt] = useState<string>('');
@@ -90,8 +83,28 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   const [isConvertingMp3, setIsConvertingMp3] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDeliveryGuideOpen, setIsDeliveryGuideOpen] = useState(false);
 
-  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const handleInsertTag = (tag: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      setScript((prev) => (prev ? `${prev} ${tag} ` : `${tag} `));
+      return;
+    }
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const currentText = script;
+    const newText = currentText.substring(0, start) + tag + ' ' + currentText.substring(end);
+    setScript(newText);
+    setTimeout(() => {
+      textarea.focus();
+      const newPos = start + tag.length + 1;
+      textarea.setSelectionRange(newPos, newPos);
+    }, 10);
+  };
 
   const handleApplyPreset = (p: typeof PRESET_DIALOGUES[0]) => {
     setSpeaker1(p.speaker1);
@@ -460,8 +473,18 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               </button>
             </div>
 
+            {/* Quick Command Tags Bar for Delivery Guidance */}
+            <CommandTagsBar
+              onInsertTag={handleInsertTag}
+              disabled={isSynthesizing || isGeneratingScript}
+              onOpenGuide={() => setIsDeliveryGuideOpen(true)}
+              uiStyle={uiStyle}
+              theme={theme}
+            />
+
             {/* Script Textarea */}
             <textarea
+              ref={textareaRef}
               value={script}
               onChange={(e) => setScript(e.target.value)}
               rows={11}
@@ -527,6 +550,13 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Delivery Tags Guide Modal */}
+      <DeliveryTagsGuideModal
+        isOpen={isDeliveryGuideOpen}
+        onClose={() => setIsDeliveryGuideOpen(false)}
+        onInsertTag={handleInsertTag}
+      />
     </div>
   );
 };

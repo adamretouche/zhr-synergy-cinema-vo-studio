@@ -18,9 +18,9 @@
    - **Environment:** Node
    - **Build Command:** `npm install && npm run build`
    - **Start Command:** `npm run start`
-5. في قسم **Environment Variables (المتغيرات)**، أضف متغيراً واحداً فقط:
-   - **Key:** `GEMINI_API_KEY`
-   - **Value:** مفتاح الـ API الخاص بك من Google AI Studio (`AIzaSy...`).
+5. في قسم **Environment Variables (المتغيرات)**، أضف المتغيرين التاليين:
+   - **Key:** `GEMINI_API_KEY` -> **Value:** مفتاح الـ API الخاص بك من Google AI Studio (`AIzaSy...`).
+   - **Key:** `STUDIO_PASSWORD` -> **Value:** كلمة المرور السرية الخاصة بك لقفل الاستوديو وحماية الرابط من الغرباء (Studio Gatekeeper).
 6. اضغط **Deploy Web Service**.
 
 🎉 خلال دقيقتين سيعطيك Render رابطاً دائماً مثل:

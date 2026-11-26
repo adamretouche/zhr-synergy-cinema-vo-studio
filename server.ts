@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { spawn } from 'child_process';
+import crypto from 'crypto';
 import { GoogleGenAI, Modality } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,8 +17,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: '50mb' }));
 
-// Helper to obtain server-side Gemini client
-const getGeminiClient = (userApiKey?: string) => {
+// Helper to obtain active Gemini API Key
+const getResolvedApiKey = (userApiKey?: string): string => {
   let envKey = '';
   try {
     const envPath = path.resolve(__dirname, '.env');
@@ -34,6 +35,12 @@ const getGeminiClient = (userApiKey?: string) => {
   if (!key) {
     throw new Error('Gemini API Key is not configured on the server. Please provide an API key in Configuration settings or Settings > Secrets.');
   }
+  return key;
+};
+
+// Helper to obtain server-side Gemini client
+const getGeminiClient = (userApiKey?: string) => {
+  const key = getResolvedApiKey(userApiKey);
   return new GoogleGenAI({
     apiKey: key,
     httpOptions: {
@@ -382,7 +389,7 @@ const convertPcmToMp3 = async (
 const parseScriptTags = (rawText: string) => {
   const inlineInstructions: string[] = [];
 
-  const cleanedText = rawText
+  let cleaned = rawText
     .replace(/\[\s*نبرة ختامية\s*\]/gi, () => {
       inlineInstructions.push('Concluding final cadence');
       return '. ';
@@ -398,12 +405,24 @@ const parseScriptTags = (rawText: string) => {
       inlineInstructions.push('Calm and gentle vocal cadence');
       return ' ';
     })
-    .replace(/\[\s*بجدية\s*\]/gi, () => {
+    .replace(/\[\s*بجدية(?:\s*ورصانة)?\s*\]/gi, () => {
       inlineInstructions.push('Authoritative and serious tone');
+      return ' ';
+    })
+    .replace(/\[\s*بغموض(?:\s*وتشويق)?\s*\]/gi, () => {
+      inlineInstructions.push('Mysterious, suspenseful and intriguing delivery');
       return ' ';
     })
     .replace(/\[\s*بهمس\s*\]/gi, () => {
       inlineInstructions.push('Whispered intimate delivery');
+      return ' ';
+    })
+    .replace(/\[\s*توكيد قوي\s*\]/gi, () => {
+      inlineInstructions.push('Emphatic with powerful accentuation');
+      return ' ';
+    })
+    .replace(/\[\s*ضحكة خفيفة\s*\]/gi, () => {
+      inlineInstructions.push('Light chuckle, smiling cheerful delivery');
       return ' ';
     })
     .replace(/\[\s*بسرعة\s*\]/gi, () => {
@@ -414,10 +433,12 @@ const parseScriptTags = (rawText: string) => {
       inlineInstructions.push('Slow deliberate dramatic delivery');
       return ' ';
     })
+    // Strip any other brackets so TTS never pronounces stage directions
+    .replace(/\[\s*[^\]]+\s*\]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  return { cleanedText, inlineInstructions };
+  return { cleanedText: cleaned, inlineInstructions };
 };
 
 // Smart Script Chunker to split long paragraphs at natural sentence boundaries
@@ -453,6 +474,164 @@ const splitScriptIntoChunks = (text: string, maxLen: number = 500): string[] => 
   if (cur.trim()) chunks.push(cur.trim());
   return chunks.length > 0 ? chunks : [text];
 };
+
+// ==========================================
+// 🔐 Studio Gatekeeper & Password Authentication
+// ==========================================
+const getResolvedStudioPassword = (): string => {
+  let envPass = '';
+  try {
+    const envPath = path.resolve(__dirname, '.env');
+    if (fs.existsSync(envPath)) {
+      const envContent = fs.readFileSync(envPath, 'utf8');
+      const match = envContent.match(/STUDIO_PASSWORD=([^\r\n]+)/);
+      if (match) envPass = match[1].trim().replace(/^['"]|['"]$/g, '');
+    }
+  } catch (e) {
+    // ignore
+  }
+  return envPass || process.env.STUDIO_PASSWORD || '';
+};
+
+function createSignedToken(secret: string): string {
+  const payload = Buffer.from(JSON.stringify({ v: 1, ts: Date.now() })).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedToken(token: string, secret: string): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  try {
+    const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+    if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      // Token valid for 30 days
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      if (Date.now() - data.ts < thirtyDaysMs) {
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const loginAttemptsMap = new Map<string, { attempts: number; lockedUntil: number }>();
+
+function checkLoginRateLimit(ip: string): { allowed: boolean; remainingMs?: number } {
+  const entry = loginAttemptsMap.get(ip);
+  if (!entry) return { allowed: true };
+  if (Date.now() < entry.lockedUntil) {
+    return { allowed: false, remainingMs: entry.lockedUntil - Date.now() };
+  }
+  if (Date.now() >= entry.lockedUntil && entry.lockedUntil > 0) {
+    loginAttemptsMap.delete(ip);
+    return { allowed: true };
+  }
+  return { allowed: true };
+}
+
+function recordFailedLogin(ip: string) {
+  const entry = loginAttemptsMap.get(ip) || { attempts: 0, lockedUntil: 0 };
+  entry.attempts += 1;
+  if (entry.attempts >= MAX_FAILED_ATTEMPTS) {
+    entry.lockedUntil = Date.now() + LOCKOUT_MS;
+  }
+  loginAttemptsMap.set(ip, entry);
+}
+
+function resetLoginAttempts(ip: string) {
+  loginAttemptsMap.delete(ip);
+}
+
+const requireStudioAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const masterPassword = getResolvedStudioPassword();
+  if (!masterPassword) {
+    return next(); // Open mode if no password configured
+  }
+
+  const token = (req.headers['x-studio-token'] as string) || (req.query.token as string) || '';
+  if (token && (verifySignedToken(token, masterPassword) || token === masterPassword)) {
+    return next();
+  }
+
+  return res.status(401).json({
+    error: 'Authentication required. الاستوديو محمي بكلمة مرور، يرجى تسجيل الدخول أولاً.',
+    authRequired: true,
+  });
+};
+
+// Global API Protection Middleware (intercepts all /api/* except auth & health)
+app.use((req, res, next) => {
+  const urlPath = req.path || req.url;
+  if (
+    urlPath.startsWith('/api/auth') ||
+    urlPath === '/api/gemini/health' ||
+    urlPath === '/health' ||
+    !urlPath.startsWith('/api')
+  ) {
+    return next();
+  }
+  return requireStudioAuth(req, res, next);
+});
+
+// Auth Endpoints
+app.get('/api/auth/status', (req, res) => {
+  const masterPassword = getResolvedStudioPassword();
+  if (!masterPassword) {
+    return res.json({ authRequired: false, authenticated: true });
+  }
+
+  const token = (req.headers['x-studio-token'] as string) || '';
+  const authenticated = Boolean(token && (verifySignedToken(token, masterPassword) || token === masterPassword));
+  return res.json({ authRequired: true, authenticated });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const masterPassword = getResolvedStudioPassword();
+  if (!masterPassword) {
+    return res.json({ success: true, token: 'no_password_required' });
+  }
+
+  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || req.socket.remoteAddress || 'unknown';
+  const rateCheck = checkLoginRateLimit(ip);
+  if (!rateCheck.allowed) {
+    const minutesLeft = Math.ceil((rateCheck.remainingMs || 0) / 60000);
+    return res.status(429).json({
+      error: `تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم قفل المحاولات مؤقتاً لمدة ${minutesLeft} دقيقة لحماية السيرفر.`
+    });
+  }
+
+  const { password } = req.body;
+  if (!password || typeof password !== 'string') {
+    return res.status(400).json({ error: 'يرجى كتابة كلمة المرور.' });
+  }
+
+  if (password.trim() === masterPassword) {
+    resetLoginAttempts(ip);
+    const token = createSignedToken(masterPassword);
+    return res.json({ success: true, token });
+  } else {
+    recordFailedLogin(ip);
+    const entry = loginAttemptsMap.get(ip);
+    const remaining = Math.max(0, MAX_FAILED_ATTEMPTS - (entry?.attempts || 0));
+    return res.status(401).json({
+      error: remaining > 0
+        ? `كلمة المرور غير صحيحة. المحاولات المتبقية قبل القفل: ${remaining}`
+        : 'تم قفل المحاولات مؤقتاً لمدة 15 دقيقة لحماية السيرفر.'
+    });
+  }
+});
+
+app.post('/api/auth/logout', (_req, res) => {
+  return res.json({ success: true });
+});
 
 // 1. Analyze Dramatic Performance Direction (Keeps text 100% verbatim)
 app.post('/api/gemini/analyze-dramatic', async (req, res) => {
@@ -851,64 +1030,204 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
       return res.status(400).json({ error: 'At least 2 speakers are required for multi-speaker.' });
     }
 
-    const ai = getGeminiClient(apiKey);
+    const activeKey = getResolvedApiKey(apiKey);
 
-    const personalityDirectives = speakers
-      .filter((s: any) => s.personality)
-      .map((s: any) => `Make ${s.name} sound ${s.personality}`)
-      .join(', and ');
+    // Initial speaker setup from request
+    const spk1 = speakers[0];
+    const spk2 = speakers[1];
 
-    const prompt = `TTS this conversation between ${speakers.map((s: any) => s.name).join(' and ')}.${
-      personalityDirectives ? ` ${personalityDirectives}.` : ''
-    }${overallStyle ? ` Style directive: ${overallStyle}.` : ''}\n\n${dialogueText}`;
+    // Split dialogue into lines
+    const rawLines = dialogueText.split(/\r?\n/).map((l: string) => l.trim()).filter(Boolean);
 
-    const speakerConfigs = speakers.map((s: any) => ({
-      speaker: s.name,
-      voiceConfig: {
-        prebuiltVoiceConfig: {
-          voiceName: normalizeVoiceName(s.voice),
-        },
-      },
-    }));
+    // Scan lines to detect actual speaker prefixes used in the script
+    const detectedPrefixes: string[] = [];
+    for (const rawLine of rawLines) {
+      const pMatch = rawLine.match(/^(\*{0,2}\[?[\p{L}\p{N}_\s]{1,30}\]?\*{0,2})\s*[:：\-—]\s*(.*)$/u);
+      if (pMatch) {
+        const pName = pMatch[1].replace(/[*\[\]]/g, '').trim();
+        if (pName && !detectedPrefixes.includes(pName)) {
+          detectedPrefixes.push(pName);
+        }
+      }
+    }
 
-    const validModels = [
-      'gemini-3.8-flash-lite-tts',
-      'gemini-3.8-flash-tts',
-      'gemini-2.5-flash-preview-tts',
-      'gemini-2.5-pro-preview-tts',
-    ];
-    const modelToUse = (req.body.model && typeof req.body.model === 'string' && validModels.includes(req.body.model.trim()))
-      ? req.body.model.trim()
-      : 'gemini-3.8-flash-lite-tts';
+    // Determine effective speaker names matching the actual dialogue prefixes
+    let effectiveSpk1Name = spk1.name;
+    let effectiveSpk2Name = spk2.name;
 
-    const response = await ai.models.generateContent({
-      model: modelToUse,
-      contents: prompt,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          multiSpeakerVoiceConfig: {
-            speakerVoiceConfigs: speakerConfigs,
+    if (detectedPrefixes.length >= 2) {
+      // Find if spk1 or spk2 matches
+      const match1 = detectedPrefixes.find(p => p.toLowerCase() === spk1.name.toLowerCase() || p.includes(spk1.name));
+      if (match1) {
+        effectiveSpk1Name = match1;
+        const remaining = detectedPrefixes.filter(p => p !== match1);
+        effectiveSpk2Name = remaining[0];
+      } else {
+        effectiveSpk1Name = detectedPrefixes[0];
+        effectiveSpk2Name = detectedPrefixes[1];
+      }
+    } else if (detectedPrefixes.length === 1) {
+      if (detectedPrefixes[0].toLowerCase() === spk2.name.toLowerCase()) {
+        effectiveSpk2Name = detectedPrefixes[0];
+      } else {
+        effectiveSpk1Name = detectedPrefixes[0];
+      }
+    }
+
+    // Build speaker voice configs using effective names
+    const speakerVoiceConfigs = [
+      {
+        speaker: effectiveSpk1Name,
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: normalizeVoiceName(spk1.voice),
           },
         },
       },
-    });
+      {
+        speaker: effectiveSpk2Name,
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: normalizeVoiceName(spk2.voice),
+          },
+        },
+      },
+    ];
 
-    const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!data) {
-      throw new Error('No audio returned from multi-speaker generation.');
+    // Parse dialogue into alternating parts with speech_metadata.speaker
+    const parts: Array<{ text: string; speech_metadata: { speaker: string; style?: string } }> = [];
+
+    for (let i = 0; i < rawLines.length; i++) {
+      let line = rawLines[i];
+      let matchedSpeaker: string = (i % 2 === 0) ? effectiveSpk1Name : effectiveSpk2Name;
+      let matchedPersonality: string | undefined = (i % 2 === 0) ? spk1.personality : spk2.personality;
+
+      // Extract and strip ANY speaker prefix at start of line
+      const prefixMatch = line.match(/^(\*{0,2}\[?[\p{L}\p{N}_\s]{1,30}\]?\*{0,2})\s*[:：\-—]\s*(.*)$/u);
+      if (prefixMatch) {
+        const foundPrefix = prefixMatch[1].replace(/[*\[\]]/g, '').trim();
+        line = prefixMatch[2].trim(); // STRICTLY STRIP THE SPEAKER PREFIX
+
+        if (foundPrefix.toLowerCase() === effectiveSpk1Name.toLowerCase() || 
+            foundPrefix.toLowerCase() === spk1.name.toLowerCase() ||
+            /^(speaker\s*1|متحدث\s*1|شخصية\s*1)$/i.test(foundPrefix)) {
+          matchedSpeaker = effectiveSpk1Name;
+          matchedPersonality = spk1.personality;
+        } else if (foundPrefix.toLowerCase() === effectiveSpk2Name.toLowerCase() || 
+                   foundPrefix.toLowerCase() === spk2.name.toLowerCase() ||
+                   /^(speaker\s*2|متحدث\s*2|شخصية\s*2)$/i.test(foundPrefix)) {
+          matchedSpeaker = effectiveSpk2Name;
+          matchedPersonality = spk2.personality;
+        }
+      }
+
+      // Safeguard: In case any lingering speaker name or colon prefix remains, strip it!
+      line = line.replace(/^[\p{L}\p{N}_\s]{1,25}\s*[:：]\s*/u, '').trim();
+
+      // Process vocal delivery tags (e.g. [وقفة], [بحماس], [بهمس])
+      const { cleanedText, inlineInstructions } = parseScriptTags(line);
+      const pureText = cleanedText.replace(/^["'«“]|["'»”]$/g, '').trim();
+
+      if (pureText) {
+        const partObj: { text: string; speech_metadata: { speaker: string; style?: string } } = {
+          text: pureText,
+          speech_metadata: {
+            speaker: matchedSpeaker,
+          },
+        };
+
+        const combinedStyles = [
+          matchedPersonality,
+          inlineInstructions.join(', '),
+          overallStyle
+        ].filter(Boolean).join('; ');
+
+        if (combinedStyles.trim()) {
+          partObj.speech_metadata.style = combinedStyles.trim();
+        }
+
+        parts.push(partObj);
+      }
     }
 
+    if (parts.length === 0) {
+      parts.push(
+        { text: dialogueText, speech_metadata: { speaker: spk1.name } },
+        { text: '...', speech_metadata: { speaker: spk2.name } }
+      );
+    }
+
+    const payload = {
+      contents: [
+        {
+          role: 'user',
+          parts: parts,
+        },
+      ],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          multiSpeakerVoiceConfig: {
+            speakerVoiceConfigs: speakerVoiceConfigs,
+          },
+        },
+      },
+    };
+
+    const candidateModels = [
+      (req.body.model && typeof req.body.model === 'string' && req.body.model.trim()) || 'gemini-3.8-flash-lite-tts',
+      'gemini-3.8-flash-lite-tts',
+      'gemini-3.8-flash-tts',
+    ].filter((v, i, a) => a.indexOf(v) === i);
+
+    let resJson: any = null;
+    let successfulModel = '';
+    let lastError: any = null;
+
+    for (const modelName of candidateModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'aistudio-build',
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const json = await resp.json();
+        if (!resp.ok || json.error) {
+          throw new Error(json.error?.message || `HTTP ${resp.status}: Multi-speaker request failed`);
+        }
+
+        const data = json.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (data) {
+          resJson = json;
+          successfulModel = modelName;
+          break;
+        }
+      } catch (err: any) {
+        lastError = err;
+        console.warn(`[MultiSpeaker Model ${modelName} attempt failed]:`, err.message);
+      }
+    }
+
+    if (!resJson) {
+      throw lastError || new Error('All candidate models failed to generate multi-speaker speech.');
+    }
+
+    const data = resJson.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     let pcmBuffer = Buffer.from(data, 'base64');
     pcmBuffer = await applyAudioAcousticProcessing(pcmBuffer, speed, pitch, isTrailer);
     pcmBuffer = cleanAndSmoothPcmBuffer(pcmBuffer, 24000);
 
-    const usage = response.usageMetadata;
-    const promptTokens = usage?.promptTokenCount || Math.ceil(prompt.length / 3);
+    const usage = resJson.usageMetadata;
+    const promptTokens = usage?.promptTokenCount || Math.ceil(dialogueText.length / 3);
     const candidatesTokens = usage?.candidatesTokenCount || 0;
     const tokens = usage?.totalTokenCount || (promptTokens + candidatesTokens);
-    const isPro = modelToUse.includes('pro');
-    const inputRate = isPro ? 1.25 : (modelToUse.includes('3.8-flash-tts') ? 0.15 : 0.075);
+    const isPro = successfulModel.includes('pro');
+    const inputRate = isPro ? 1.25 : (successfulModel.includes('3.8-flash-tts') ? 0.15 : 0.075);
     const audioRate = isPro ? 40.00 : 20.00;
     const cost = Number(
       (((promptTokens / 1_000_000) * inputRate) + ((candidatesTokens / 1_000_000) * audioRate)).toFixed(6)
@@ -935,16 +1254,17 @@ app.post('/api/gemini/generate-dialogue', async (req, res) => {
     const ai = getGeminiClient(apiKey);
 
     const prompt = `You are an elite scriptwriter for podcasts, cinematic trailers, and debates.
-Write a captivating, natural dialogue in Arabic (or English if the topic is English) between two characters: "${speaker1Name || 'سارة'}" and "${speaker2Name || 'خالد'}".
+Write a captivating, natural dialogue in Arabic (or English if the topic is English) between two characters: "${speaker1Name || 'سارة'}" and "${speaker2Name || 'طارق'}".
 Topic: "${topic || 'مستقبل الذكاء الاصطناعي والإبداع'}"
 Style format: "${style || 'podcast'}" (e.g. podcast banter, cinematic trailer, intense debate, comedy show, documentary inquiry).
 Length: 6 to 10 alternating lines total.
 IMPORTANT RULES:
 1. Format each line with the exact speaker name followed by a colon, e.g.:
-${speaker1Name || 'سارة'}: [line text]
-${speaker2Name || 'خالد'}: [line text]
-2. Do not include markdown asterisks, parenthetical audio stage directions, or narration. Just the dialogue lines.
-3. Natural Arabic phrasing with emotional contrast between the two voices.`;
+${speaker1Name || 'سارة'}: [نص الحوار مباشرة]
+${speaker2Name || 'طارق'}: [نص الرد مباشرة]
+2. The dialogue spoken text must begin immediately with the sentence without repeating the speaker name as an internal label.
+3. You may optionally include natural vocal tags like [بحماس], [بهدوء], [وقفة: ثانية], [بهمس], [بجدية] to guide speech delivery.
+4. Natural Arabic phrasing with emotional contrast between the two voices.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.8-flash',
