@@ -550,7 +550,54 @@ function resetLoginAttempts(ip: string) {
   loginAttemptsMap.delete(ip);
 }
 
+const isLoopbackIp = (ip?: string): boolean => {
+  if (!ip) return false;
+  const cleaned = ip.trim().toLowerCase();
+  return cleaned === '127.0.0.1' || cleaned === '::1' || cleaned === '::ffff:127.0.0.1';
+};
+
+const isLocalRequest = (req: express.Request): boolean => {
+  if (
+    req.headers['x-forwarded-host'] ||
+    req.headers['cf-connecting-ip'] ||
+    req.headers['cf-ray'] ||
+    req.headers['forwarded']
+  ) {
+    return false;
+  }
+
+  const xForwardedFor = req.headers['x-forwarded-for'];
+  if (xForwardedFor) {
+    const firstIp = (Array.isArray(xForwardedFor) ? xForwardedFor[0] : xForwardedFor)
+      .split(',')[0]
+      ?.trim();
+    if (!isLoopbackIp(firstIp)) {
+      return false;
+    }
+  }
+
+  const rawHost = (req.headers.host || '').trim().toLowerCase();
+  const hostWithoutPort = rawHost.startsWith('[')
+    ? rawHost.slice(0, rawHost.indexOf(']') + 1)
+    : rawHost.split(':')[0];
+  const isLocalHost =
+    hostWithoutPort === 'localhost' ||
+    hostWithoutPort === '127.0.0.1' ||
+    hostWithoutPort === '[::1]' ||
+    hostWithoutPort === '::1';
+
+  if (!isLocalHost) {
+    return false;
+  }
+
+  return isLoopbackIp(req.socket?.remoteAddress);
+};
+
 const requireStudioAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (isLocalRequest(req)) {
+    return next(); // Bypass password when accessed locally from the host machine
+  }
+
   const masterPassword = getResolvedStudioPassword();
   if (!masterPassword) {
     return next(); // Open mode if no password configured
@@ -583,6 +630,10 @@ app.use((req, res, next) => {
 
 // Auth Endpoints
 app.get('/api/auth/status', (req, res) => {
+  if (isLocalRequest(req)) {
+    return res.json({ authRequired: false, authenticated: true });
+  }
+
   const masterPassword = getResolvedStudioPassword();
   if (!masterPassword) {
     return res.json({ authRequired: false, authenticated: true });
@@ -594,6 +645,10 @@ app.get('/api/auth/status', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
+  if (isLocalRequest(req)) {
+    return res.json({ success: true, token: 'local_bypass' });
+  }
+
   const masterPassword = getResolvedStudioPassword();
   if (!masterPassword) {
     return res.json({ success: true, token: 'no_password_required' });

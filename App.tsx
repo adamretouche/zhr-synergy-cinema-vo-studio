@@ -74,6 +74,7 @@ const EqualizerBars: React.FC<{ isPlaying: boolean }> = ({ isPlaying }) => (
 const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -85,6 +86,7 @@ const App: React.FC = () => {
         });
         const data = await res.json();
         if (isMounted) {
+          setAuthRequired(Boolean(data.authRequired));
           if (data.authRequired && !data.authenticated) {
             setIsAuthenticated(false);
           } else {
@@ -1577,14 +1579,16 @@ const App: React.FC = () => {
                 >
                   📦
                 </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="p-1.5 rounded-lg border border-red-500/40 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-xs transition-colors cursor-pointer"
-                  title="قفل الاستوديو (Lock Studio)"
-                >
-                  🔒
-                </button>
+                {authRequired && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="p-1.5 rounded-lg border border-red-500/40 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-xs transition-colors cursor-pointer"
+                    title="قفل الاستوديو (Lock Studio)"
+                  >
+                    🔒
+                  </button>
+                )}
               </div>
             </div>
           </div>
