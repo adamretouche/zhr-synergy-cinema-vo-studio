@@ -1,0 +1,15 @@
+[
+  {
+    "id": "ws_1796407681401",
+    "name": "01-ZHR",
+    "layout": {
+      "sidebarWidth": 300,
+      "podcastPanelWidthPct": 31.4,
+      "podcastTextareaHeight": 298,
+      "directorPanelWidthPct": 38,
+      "directorTextareaHeight": 360,
+      "theme": "dark"
+    },
+    "updatedAt": "2026-12-04T18:08:01.425Z"
+  }
+]

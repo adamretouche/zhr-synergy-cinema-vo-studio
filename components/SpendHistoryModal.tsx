@@ -18,7 +18,7 @@ interface SpendHistoryModalProps {
   uiStyle?: 'modern' | 'classic';
 }
 
-const AI_STUDIO_SPEND_URL = "https://aistudio.google.com/spend?project=gen-lang-client-0434725851";
+const AI_STUDIO_SPEND_URL = "https://ai.studio/spend";
 
 export const SpendHistoryModal: React.FC<SpendHistoryModalProps> = ({
   isOpen,

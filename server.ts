@@ -386,6 +386,89 @@ const convertPcmToMp3 = async (
 };
 
 // Parse inline quick vocal command tags without altering spoken word verbatim fidelity
+const mapTagToDirection = (inner: string): { isPause: boolean; pauseMs: number; direction?: string } => {
+  const t = inner.trim();
+  if (/^وقفة(?::|$)/i.test(t) || /^(?:نصف\s*ثانية|ثانية|ثانيتين)$/i.test(t)) {
+    let pauseMs = 900;
+    if (/نصف/i.test(t) || /0\.5/.test(t)) pauseMs = 500;
+    else if (/ثانيتين|2\s*ث/i.test(t)) pauseMs = 2000;
+    else if (/(\d+(?:\.\d+)?)/.test(t)) {
+      const m = t.match(/(\d+(?:\.\d+)?)/);
+      if (m) pauseMs = Math.min(5000, Math.max(250, Math.round(parseFloat(m[1]) * 1000)));
+    } else if (/ثانية/i.test(t)) {
+      pauseMs = 1000;
+    }
+    return { isPause: true, pauseMs };
+  }
+  if (/^نبرة ختامية$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Concluding final dramatic cadence' };
+  if (/^بحماس$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Enthusiastic, high-energy, excited delivery' };
+  if (/^بهدوء$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Calm, soft, gentle vocal cadence' };
+  if (/^بجدية(?:\s*ورصانة)?$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Authoritative, grounded, and serious tone' };
+  if (/^بغموض(?:\s*وتشويق)?$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Mysterious, suspenseful, and intriguing delivery' };
+  if (/^بهمس$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Whispered, hushed, intimate delivery' };
+  if (/^توكيد قوي$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Emphatic with strong vocal punch and accentuation' };
+  if (/^ضحكة خفيفة$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Light chuckle, warm smiling delivery' };
+  if (/^تنفس عميق$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Audible deep breath before/after phrase', isBreath: true } as any;
+  if (/^بسرعة$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Faster brisk tempo delivery' };
+  if (/^ببطء$/i.test(t)) return { isPause: false, pauseMs: 0, direction: 'Slow deliberate dramatic delivery' };
+  return { isPause: false, pauseMs: 0, direction: `Vocal delivery direction: ${t}` };
+};
+
+interface TaggedSegment {
+  text: string;
+  cue: string;
+  pauseAfterMs: number;
+}
+
+const splitTextByVocalTags = (rawText: string): TaggedSegment[] => {
+  const tokenRegex = /\[([^\[\]]+)\]/g;
+  const segments: TaggedSegment[] = [];
+  let lastIndex = 0;
+  let pendingCues: string[] = [];
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(rawText)) !== null) {
+    const before = rawText.slice(lastIndex, match.index).replace(/\s+/g, ' ').trim();
+    if (before) {
+      segments.push({
+        text: before,
+        cue: pendingCues.join('; '),
+        pauseAfterMs: 0,
+      });
+      pendingCues = [];
+    }
+
+    const mapped = mapTagToDirection(match[1]);
+    if (mapped.isPause) {
+      if (segments.length > 0) {
+        segments[segments.length - 1].pauseAfterMs += mapped.pauseMs;
+      }
+    } else if (/^تنفس عميق$/i.test(match[1].trim())) {
+      // Breath cue applies as a short natural breath pause (350ms) + breath direction on next or prev segment
+      if (segments.length > 0 && !before) {
+        segments[segments.length - 1].pauseAfterMs += 350;
+      } else {
+        pendingCues.push(mapped.direction || 'Deep breath');
+      }
+    } else if (mapped.direction) {
+      pendingCues.push(mapped.direction);
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  const tail = rawText.slice(lastIndex).replace(/\s+/g, ' ').trim();
+  if (tail) {
+    segments.push({
+      text: tail,
+      cue: pendingCues.join('; '),
+      pauseAfterMs: 0,
+    });
+  }
+
+  return segments;
+};
+
 const parseScriptTags = (rawText: string) => {
   const inlineInstructions: string[] = [];
 
@@ -433,8 +516,14 @@ const parseScriptTags = (rawText: string) => {
       inlineInstructions.push('Slow deliberate dramatic delivery');
       return ' ';
     })
-    // Strip any other brackets so TTS never pronounces stage directions
-    .replace(/\[\s*[^\]]+\s*\]/g, ' ')
+    // Capture any custom user vocal direction inside [...] and strip brackets so TTS never speaks them aloud
+    .replace(/\[\s*([^\]]+)\s*\]/g, (_match, customDir: string) => {
+      const trimmed = customDir.trim();
+      if (trimmed) {
+        inlineInstructions.push(`Vocal delivery direction: ${trimmed}`);
+      }
+      return ' ';
+    })
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -794,6 +883,9 @@ const generateChunkSpeech = async (
     'Articulate Arabic pronunciation with organic breath pauses and smooth dynamic cadence',
     'Avoid robotic monotony, sluggish pacing, or artificially deepened vocal fry'
   ];
+  if (fullSystemInstruction && fullSystemInstruction.trim()) {
+    directionTags.push(fullSystemInstruction.replace(/\s+/g, ' ').trim().slice(0, 380));
+  }
   if (silentStylePrompt && silentStylePrompt !== '[]') {
     directionTags.push(silentStylePrompt.replace(/^\[|\]$/g, ''));
   }
@@ -912,19 +1004,40 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
     effectiveTone = 'warm';
   }
 
-  const leanTags: string[] = [];
-  leanTags.push(`Pacing: ${paceDescription}`);
-  if (effectiveTone) leanTags.push(`Tone: ${effectiveTone}`);
-  if (voiceSettings?.style) leanTags.push(`Style: ${voiceSettings.style}`);
-  if (voiceSettings?.intensity) leanTags.push(`Intensity: ${voiceSettings.intensity}%`);
-  if (emotionSettings?.emotionalStyle) leanTags.push(`Emotion: ${emotionSettings.emotionalStyle}`);
-  if (emotionSettings?.manualEmotion) leanTags.push(`Feeling: ${emotionSettings.manualEmotion}`);
-  if (inlineInstructions.length > 0) leanTags.push(`Cues: ${inlineInstructions.join(', ')}`);
+  const leanBaseTags: string[] = [];
+  leanBaseTags.push(`Pacing: ${paceDescription}`);
+  if (effectiveTone) leanBaseTags.push(`Tone: ${effectiveTone}`);
+  if (voiceSettings?.style) leanBaseTags.push(`Style: ${voiceSettings.style}`);
+  if (voiceSettings?.intensity) leanBaseTags.push(`Intensity: ${voiceSettings.intensity}%`);
+  if (emotionSettings?.emotionalStyle) leanBaseTags.push(`Emotion: ${emotionSettings.emotionalStyle}`);
+  if (emotionSettings?.manualEmotion) leanBaseTags.push(`Feeling: ${emotionSettings.manualEmotion}`);
 
-  const silentStylePrompt = `[${leanTags.join('; ')}]`;
+  // Split sequentially by inline vocal tags so each phrase gets ONLY its own vocal direction & exact pause silence
+  const taggedSegments = splitTextByVocalTags(text);
+  const workItems: Array<{ text: string; stylePrompt: string; pauseAfterMs: number }> = [];
 
-  // Split into chunks if script is long
-  const chunks = splitScriptIntoChunks(cleanedText, 450);
+  if (taggedSegments.length > 1 || (taggedSegments.length === 1 && (taggedSegments[0].cue || taggedSegments[0].pauseAfterMs > 0))) {
+    for (const seg of taggedSegments) {
+      const subChunks = splitScriptIntoChunks(seg.text, 450);
+      subChunks.forEach((sub, idx) => {
+        const segTags = [...leanBaseTags];
+        if (seg.cue) segTags.push(`CRITICAL LINE DIRECTION: ${seg.cue}`);
+        workItems.push({
+          text: sub,
+          stylePrompt: `[${segTags.join('; ')}]`,
+          pauseAfterMs: idx === subChunks.length - 1 ? seg.pauseAfterMs : 0,
+        });
+      });
+    }
+  } else {
+    const chunks = splitScriptIntoChunks(cleanedText, 450);
+    const fallbackTags = [...leanBaseTags];
+    if (inlineInstructions.length > 0) fallbackTags.push(`Cues: ${inlineInstructions.join(', ')}`);
+    const fallbackPrompt = `[${fallbackTags.join('; ')}]`;
+    for (const ch of chunks) {
+      workItems.push({ text: ch, stylePrompt: fallbackPrompt, pauseAfterMs: 0 });
+    }
+  }
 
   const validModels = [
     'gemini-3.8-flash-lite-tts',
@@ -952,7 +1065,7 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
     isAborted = true;
   });
 
-  const pcmBuffers: (Buffer | null)[] = new Array(chunks.length).fill(null);
+  const pcmBuffers: (Buffer | null)[] = new Array(workItems.length).fill(null);
   let totalTokens = 0;
   let totalCostUSD = 0;
   let hasFailed = false;
@@ -961,14 +1074,14 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
   try {
     const ai = getGeminiClient(apiKey);
 
-    // Parallel chunk processing with concurrency of 4 to drastically cut latency for long scripts
+    // Parallel segment processing with concurrency of 4
     const BATCH_SIZE = 4;
-    for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
+    for (let i = 0; i < workItems.length; i += BATCH_SIZE) {
       if (isAborted) {
         throw new Error('CLIENT_ABORTED');
       }
       const batchIndices: number[] = [];
-      for (let j = i; j < Math.min(i + BATCH_SIZE, chunks.length); j++) {
+      for (let j = i; j < Math.min(i + BATCH_SIZE, workItems.length); j++) {
         batchIndices.push(j);
       }
 
@@ -976,9 +1089,9 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
         batchIndices.map((idx) =>
           generateChunkSpeech(
             ai,
-            chunks[idx],
+            workItems[idx].text,
             chosenVoice,
-            silentStylePrompt,
+            workItems[idx].stylePrompt,
             fullSystemInstruction,
             candidateModels
           )
@@ -988,7 +1101,14 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
       for (let k = 0; k < batchIndices.length; k++) {
         const idx = batchIndices[k];
         const res = results[k];
-        pcmBuffers[idx] = res.pcmBuffer;
+        const pauseMs = workItems[idx].pauseAfterMs;
+        if (pauseMs > 0) {
+          // 24kHz * 16-bit mono = 48 bytes per millisecond (aligned to 2 bytes)
+          const silenceBytes = Math.round((24000 * 2 * pauseMs) / 1000) & ~1;
+          pcmBuffers[idx] = Buffer.concat([res.pcmBuffer, Buffer.alloc(silenceBytes)]);
+        } else {
+          pcmBuffers[idx] = res.pcmBuffer;
+        }
         totalTokens += res.tokens;
         totalCostUSD += res.cost;
       }
@@ -1005,7 +1125,7 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
 
   // If Gemini succeeded across all chunks, stitch PCM chunks with seamless de-clicking
   const validPcmBuffers = pcmBuffers.filter((b): b is Buffer => b !== null);
-  if (!hasFailed && validPcmBuffers.length === chunks.length) {
+  if (!hasFailed && validPcmBuffers.length === workItems.length) {
     let finalBuffer = stitchPcmChunksWithCrossfade(validPcmBuffers, 24000, 70);
 
     // Apply acoustic processing only if user explicitly altered pitch or speed
@@ -1179,13 +1299,20 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
       // Safeguard: In case any lingering speaker name or colon prefix remains, strip it!
       line = line.replace(/^[\p{L}\p{N}_\s]{1,25}\s*[:：]\s*/u, '').trim();
 
-      // Process vocal delivery tags (e.g. [وقفة], [بحماس], [بهمس])
-      const { cleanedText, inlineInstructions } = parseScriptTags(line);
-      const pureText = cleanedText.replace(/^["'«“]|["'»”]$/g, '').trim();
+      // Process vocal delivery tags per segment so each tag applies strictly to its own phrase
+      const lineSegments = splitTextByVocalTags(line);
 
-      if (pureText) {
+      for (const seg of lineSegments) {
+        const pureText = seg.text.replace(/^["'«“]|["'»”]$/g, '').trim();
+        if (!pureText) continue;
+
+        const textWithPause = seg.pauseAfterMs > 0 ? `${pureText} ...` : pureText;
+        const pauseCue = seg.pauseAfterMs > 0
+          ? `Pause ${(seg.pauseAfterMs / 1000).toFixed(1)}s after phrase`
+          : '';
+
         const partObj: { text: string; speech_metadata: { speaker: string; style?: string } } = {
-          text: pureText,
+          text: textWithPause,
           speech_metadata: {
             speaker: matchedSpeaker,
           },
@@ -1193,8 +1320,9 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
 
         const combinedStyles = [
           matchedPersonality,
-          inlineInstructions.join(', '),
-          overallStyle
+          seg.cue,
+          pauseCue,
+          overallStyle,
         ].filter(Boolean).join('; ');
 
         if (combinedStyles.trim()) {
@@ -1336,6 +1464,52 @@ ${speaker2Name || 'طارق'}: [نص الرد مباشرة]
   } catch (error: any) {
     console.error('Dialogue generation error:', error);
     return res.status(500).json({ error: error.message || 'Failed to generate dialogue.' });
+  }
+});
+
+// 4.2b. AI Director: Generate 3 Directorial Proposals
+app.post('/api/gemini/generate-director-proposals', async (req, res) => {
+  try {
+    const { idea, apiKey } = req.body;
+    if (!idea || typeof idea !== 'string') {
+      return res.status(400).json({ error: 'Director idea is required.' });
+    }
+    const ai = getGeminiClient(apiKey);
+    const prompt = `You are a world-class Cinema, Commercial, and Documentary Voice-Over Director.
+The user wrote this directing idea or reference style: "${idea}"
+
+Generate exactly 3 distinct, professional directorial proposals inspired by world-class directors (cinema, ads, documentaries, etc.) tailored to this idea.
+Return ONLY a valid JSON array of 3 objects (no markdown fences, no extra text) with these exact keys:
+- "title": short Arabic title for the proposal (e.g. "أسلوب وثائقي فخم — نبرة عميقة")
+- "characterName": Arabic character/narrator name
+- "voice": one lowercase voice name from ["charon", "algieba", "algenib", "fenrir", "puck", "leda", "sulafat", "kore", "zephyr", "aoede"]
+- "sceneTitle": Arabic scene title
+- "sceneDescription": vivid Arabic Scene description (المكان والأجواء)
+- "vocalSmile": boolean
+- "chestResonance": boolean
+- "style": Arabic Director's Notes (أسلوب الأداء وتوجيهات المخرج)
+- "dynamics": Arabic Dynamics (الديناميكية الصوتية)
+- "pace": Arabic Cadence / Pace (الإيقاع والسرعة)
+- "accent": Arabic Accent / Dialect (اللهجة ومخارج الحروف)
+- "transcript": short, compelling Arabic voice-over script (2-4 lines) matching this direction.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
+      },
+    });
+
+    const raw = response.text?.trim() || '[]';
+    const proposals = JSON.parse(raw);
+    return res.json({ proposals: Array.isArray(proposals) ? proposals.slice(0, 3) : [] });
+  } catch (error: any) {
+    console.error('Director proposals generation error:', error);
+    return res.status(500).json({ error: error.message || 'Failed to generate director proposals.' });
   }
 });
 
@@ -1718,6 +1892,83 @@ app.delete('/api/presets/:id', (req, res) => {
     res.json({ success: true, count: updated.length, presets: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message || 'Failed to delete preset' });
+  }
+});
+
+// 9.6. Workspace Layout Presets Persistence API (data/workspaces.json)
+const WORKSPACES_FILE = path.join(DATA_DIR, 'workspaces.json');
+
+const ensureWorkspacesFile = () => {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(WORKSPACES_FILE)) {
+    fs.writeFileSync(WORKSPACES_FILE, '[]', 'utf8');
+  }
+};
+
+const getStoredWorkspaces = (): any[] => {
+  ensureWorkspacesFile();
+  try {
+    const raw = fs.readFileSync(WORKSPACES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.error('[Workspaces Storage] Error reading workspaces file:', e);
+    return [];
+  }
+};
+
+const saveStoredWorkspaces = (workspaces: any[]): boolean => {
+  ensureWorkspacesFile();
+  try {
+    fs.writeFileSync(WORKSPACES_FILE, JSON.stringify(workspaces, null, 2), 'utf8');
+    return true;
+  } catch (e) {
+    console.error('[Workspaces Storage] Error writing workspaces file:', e);
+    return false;
+  }
+};
+
+app.get('/api/workspaces', (_req, res) => {
+  try {
+    const workspaces = getStoredWorkspaces();
+    res.json({ success: true, workspaces });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || 'Failed to load workspaces' });
+  }
+});
+
+app.post('/api/workspaces', (req, res) => {
+  try {
+    const { workspace } = req.body;
+    if (!workspace || !workspace.name || !workspace.layout) {
+      return res.status(400).json({ success: false, error: 'بيانات مساحة العمل غير صالحة' });
+    }
+    const current = getStoredWorkspaces();
+    const saved = {
+      ...workspace,
+      id: workspace.id || `ws_${Date.now()}`,
+      updatedAt: new Date().toISOString(),
+    };
+    const filtered = current.filter((w: any) => w.id !== saved.id);
+    const updated = [saved, ...filtered];
+    saveStoredWorkspaces(updated);
+    res.json({ success: true, workspace: saved, workspaces: updated });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || 'Failed to save workspace' });
+  }
+});
+
+app.delete('/api/workspaces/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const current = getStoredWorkspaces();
+    const filtered = current.filter((w: any) => w.id !== id);
+    saveStoredWorkspaces(filtered);
+    res.json({ success: true, workspaces: filtered });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || 'Failed to delete workspace' });
   }
 });
 

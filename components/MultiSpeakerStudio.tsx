@@ -2,7 +2,8 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { IntroStyle } from '../types';
 import { ALL_VOICES } from '../voices';
 import {
   generateMultiSpeakerSpeech,
@@ -14,13 +15,19 @@ import {
 import { BauhausButton, DownloadIcon } from './BauhausComponents';
 import { CommandTagsBar } from './CommandTagsBar';
 import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
+import { ToneSpeedControls, ToneSpeedValues } from './ToneSpeedControls';
+import { normalizeBracketTags, insertTagAtCursor } from '../lib/scriptTags';
+import { WorkspaceLayout, DEFAULT_WORKSPACE_LAYOUT, clamp } from '../lib/workspaceLayout';
 
 interface MultiSpeakerStudioProps {
   apiKey?: string;
   model?: string;
   onUsageUpdate?: (tokens: number, cost: number, seconds: number) => void;
   theme?: 'dark' | 'light';
-  uiStyle?: 'modern' | 'classic';
+  onSaveToGlobalPresets?: (preset: IntroStyle) => Promise<void> | void;
+  externalPreset?: IntroStyle | null;
+  workspaceLayout?: WorkspaceLayout;
+  onUpdateWorkspaceLayout?: (partial: Partial<WorkspaceLayout>) => void;
 }
 
 const PRESET_DIALOGUES = [
@@ -63,18 +70,43 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   model,
   onUsageUpdate,
   theme = 'dark',
-  uiStyle = 'modern',
+  onSaveToGlobalPresets,
+  externalPreset,
+  workspaceLayout,
+  onUpdateWorkspaceLayout,
 }) => {
   const isDark = theme === 'dark';
   const [speaker1, setSpeaker1] = useState(PRESET_DIALOGUES[0].speaker1);
   const [speaker2, setSpeaker2] = useState(PRESET_DIALOGUES[0].speaker2);
 
   const [script, setScript] = useState<string>(PRESET_DIALOGUES[0].script);
+  const [customPodcastPresets, setCustomPodcastPresets] = useState<Array<{
+    id: string;
+    title: string;
+    topic: string;
+    speaker1: typeof PRESET_DIALOGUES[0]['speaker1'];
+    speaker2: typeof PRESET_DIALOGUES[0]['speaker2'];
+    script: string;
+  }>>(() => {
+    try {
+      const saved = localStorage.getItem('synergy_custom_podcast_presets_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isSavingPodcastPreset, setIsSavingPodcastPreset] = useState(false);
+  const [newPodcastPresetName, setNewPodcastPresetName] = useState('');
   const [topicPrompt, setTopicPrompt] = useState<string>('');
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
   const [isDiacritizing, setIsDiacritizing] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
-  const [speed, setSpeed] = useState<number>(1.0);
+  const [toneSpeed, setToneSpeed] = useState<ToneSpeedValues>({
+    pitch: 0,
+    speed: 1.0,
+    intensity: 50,
+    voiceStyle: 'natural',
+  });
   const [isTrailerBass, setIsTrailerBass] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [rawAudioBase64, setRawAudioBase64] = useState<string | null>(null);
@@ -87,23 +119,84 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [panelWidthPct, setPanelWidthPct] = useState<number>(
+    workspaceLayout?.podcastPanelWidthPct ?? DEFAULT_WORKSPACE_LAYOUT.podcastPanelWidthPct
+  );
+  const [textareaHeight, setTextareaHeight] = useState<number>(
+    workspaceLayout?.podcastTextareaHeight ?? DEFAULT_WORKSPACE_LAYOUT.podcastTextareaHeight
+  );
+  const latestPctRef = useRef(panelWidthPct);
+  const onUpdateLayoutRef = useRef(onUpdateWorkspaceLayout);
+  onUpdateLayoutRef.current = onUpdateWorkspaceLayout;
+  const isResizingPanelRef = useRef(false);
+
+  useEffect(() => {
+    if (workspaceLayout) {
+      setPanelWidthPct(workspaceLayout.podcastPanelWidthPct);
+      latestPctRef.current = workspaceLayout.podcastPanelWidthPct;
+      setTextareaHeight(workspaceLayout.podcastTextareaHeight);
+    }
+  }, [workspaceLayout?.podcastPanelWidthPct, workspaceLayout?.podcastTextareaHeight]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isResizingPanelRef.current || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const pct = ((rect.right - e.clientX) / rect.width) * 100;
+      const clamped = Math.round(clamp(pct, 25, 58) * 10) / 10;
+      latestPctRef.current = clamped;
+      setPanelWidthPct(clamped);
+    };
+    const onUp = () => {
+      if (isResizingPanelRef.current) {
+        isResizingPanelRef.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        onUpdateLayoutRef.current?.({ podcastPanelWidthPct: latestPctRef.current });
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  const syncTextareaHeight = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const h = Math.round(el.getBoundingClientRect().height);
+    if (h >= 180 && h !== textareaHeight) {
+      const clampedH = clamp(h, 180, 900);
+      setTextareaHeight(clampedH);
+      onUpdateLayoutRef.current?.({ podcastTextareaHeight: clampedH });
+    }
+  };
+
+  useEffect(() => {
+    if (externalPreset?.podcastData) {
+      const pd = externalPreset.podcastData;
+      setSpeaker1(pd.speaker1);
+      setSpeaker2(pd.speaker2);
+      setScript(pd.script);
+      setTopicPrompt(pd.topic || '');
+      setStatusNote(`🎙️ تم تحميل بريسيت البودكاست "${externalPreset.name}"`);
+      setTimeout(() => setStatusNote(null), 3000);
+    }
+  }, [externalPreset]);
 
   const handleInsertTag = (tag: string) => {
     const textarea = textareaRef.current;
-    if (!textarea) {
-      setScript((prev) => (prev ? `${prev} ${tag} ` : `${tag} `));
-      return;
+    const { nextText, cursorPos } = insertTagAtCursor(script, tag, textarea);
+    setScript(nextText);
+    if (textarea) {
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(cursorPos, cursorPos);
+      }, 10);
     }
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentText = script;
-    const newText = currentText.substring(0, start) + tag + ' ' + currentText.substring(end);
-    setScript(newText);
-    setTimeout(() => {
-      textarea.focus();
-      const newPos = start + tag.length + 1;
-      textarea.setSelectionRange(newPos, newPos);
-    }, 10);
   };
 
   const handleApplyPreset = (p: typeof PRESET_DIALOGUES[0]) => {
@@ -169,18 +262,27 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
     setAudioUrl(null);
     setRawAudioBase64(null);
 
+    const normalizedScript = normalizeBracketTags(script);
+    if (normalizedScript !== script) {
+      setScript(normalizedScript);
+    }
+
     try {
       const speakersPayload = [
         { name: speaker1.name, voice: speaker1.voice, personality: speaker1.personality },
         { name: speaker2.name, voice: speaker2.voice, personality: speaker2.personality },
       ];
 
+      const styleSummary = `Style: ${toneSpeed.voiceStyle}, Intensity: ${toneSpeed.intensity}%${
+        isTrailerBass ? ', Deep Sub-Bass Trailer Chest Resonance' : ''
+      }. Natural engaging dialogue with pristine dynamic contrast.`;
+
       const result = await generateMultiSpeakerSpeech(
-        script,
+        normalizedScript,
         speakersPayload,
-        'Natural engaging dialogue with pristine dynamic contrast',
-        speed,
-        0,
+        styleSummary,
+        toneSpeed.speed,
+        toneSpeed.pitch,
         apiKey,
         model
       );
@@ -258,6 +360,95 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               {p.title}
             </button>
           ))}
+          {customPodcastPresets.map((p) => (
+            <div key={p.id} className="inline-flex items-center border-2 border-bauhaus-black bg-[#181818] shadow-sm">
+              <button
+                onClick={() => handleApplyPreset(p)}
+                className="text-xs font-black hover:bg-yellow-400 hover:text-black text-emerald-400 px-2.5 py-1 transition-all cursor-pointer"
+              >
+                🎙️ {p.title}
+              </button>
+              <button
+                onClick={() => {
+                  const updated = customPodcastPresets.filter((item) => item.id !== p.id);
+                  setCustomPodcastPresets(updated);
+                  localStorage.setItem('synergy_custom_podcast_presets_v1', JSON.stringify(updated));
+                }}
+                title="حذف القالب"
+                className="text-xs font-black text-red-400 hover:bg-red-600 hover:text-white px-1.5 py-1 border-r border-bauhaus-black cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {!isSavingPodcastPreset ? (
+            <button
+              onClick={() => {
+                setNewPodcastPresetName('');
+                setIsSavingPodcastPreset(true);
+              }}
+              className="text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-bauhaus-black px-2.5 py-1 transition-all shadow-sm cursor-pointer"
+            >
+              💾 حفظ كبريسيت بودكاست
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-1 bg-[#181818] border-2 border-bauhaus-black p-1">
+              <input
+                type="text"
+                value={newPodcastPresetName}
+                onChange={(e) => setNewPodcastPresetName(e.target.value)}
+                placeholder="اسم البريسيت..."
+                className="bg-[#262626] text-white text-xs px-2 py-0.5 border border-gray-600 focus:outline-none focus:border-yellow-400 w-36"
+              />
+              <button
+                onClick={() => {
+                  const title = newPodcastPresetName.trim();
+                  if (!title) return;
+                  const newPreset = {
+                    id: `podcast_${Date.now()}`,
+                    title,
+                    topic: topicPrompt || title,
+                    speaker1: { ...speaker1 },
+                    speaker2: { ...speaker2 },
+                    script,
+                  };
+                  const updated = [...customPodcastPresets, newPreset];
+                  setCustomPodcastPresets(updated);
+                  localStorage.setItem('synergy_custom_podcast_presets_v1', JSON.stringify(updated));
+                  if (onSaveToGlobalPresets) {
+                    onSaveToGlobalPresets({
+                      id: newPreset.id,
+                      name: title,
+                      description: `حوار بودكاست ثنائي: ${speaker1.name} & ${speaker2.name}`,
+                      defaultVoice: speaker1.voice,
+                      templateText: script,
+                      color: 'green',
+                      icon: 'rect',
+                      isCustom: true,
+                      presetGroup: 'podcast',
+                      podcastData: {
+                        topic: newPreset.topic,
+                        speaker1: newPreset.speaker1,
+                        speaker2: newPreset.speaker2,
+                        script,
+                      },
+                    });
+                  }
+                  setIsSavingPodcastPreset(false);
+                  setStatusNote(`✅ تم حفظ "${title}" في قائمة بريسيت بودكاست بنجاح!`);
+                }}
+                className="bg-yellow-400 text-black text-xs font-black px-2 py-0.5 cursor-pointer"
+              >
+                حفظ
+              </button>
+              <button
+                onClick={() => setIsSavingPodcastPreset(false)}
+                className="text-gray-400 hover:text-white text-xs font-black px-1.5 py-0.5 cursor-pointer"
+              >
+                إلغاء
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -274,12 +465,18 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
         </div>
       )}
 
-      {/* Main Grid: Speakers on left, Script on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b-4 border-bauhaus-black">
-        {/* Left Column: Speaker 1 & Speaker 2 Config (5 Cols) */}
-        <div className={`lg:col-span-5 p-4 border-l-0 lg:border-l-4 border-bauhaus-black flex flex-col gap-4 ${
-          isDark ? 'bg-[#121212]' : 'bg-[#222222]'
-        }`}>
+      {/* Main Resizable Split: Controls Panel on right (RTL), Script on left */}
+      <div
+        ref={containerRef}
+        className="flex flex-col lg:flex-row border-b-4 border-bauhaus-black min-w-0"
+      >
+        {/* Right Panel in RTL: Speaker 1 & Speaker 2 Config + Tone & Speed */}
+        <div
+          style={{ ['--panel-w' as any]: `${panelWidthPct}%` }}
+          className={`w-full lg:w-[var(--panel-w)] min-w-0 shrink-0 p-3.5 border-b-4 lg:border-b-0 border-bauhaus-black flex flex-col gap-3 ${
+            isDark ? 'bg-[#121212]' : 'bg-[#222222]'
+          }`}
+        >
           {/* Speaker 1 Card */}
           <div className={`border-3 border-bauhaus-black p-3.5 shadow-sm ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
             <div className="flex items-center justify-between mb-2 pb-2 border-b-2 border-bauhaus-black">
@@ -299,7 +496,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   type="text"
                   value={speaker1.name}
                   onChange={(e) => setSpeaker1({ ...speaker1, name: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 font-bold focus:outline-none bg-[#181818] text-[#f5f5f4]"
                   placeholder="سارة"
                 />
               </div>
@@ -309,7 +506,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 <select
                   value={speaker1.voice}
                   onChange={(e) => setSpeaker1({ ...speaker1, voice: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
                 >
                   {ALL_VOICES.map((v) => (
                     <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
@@ -325,7 +522,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   type="text"
                   value={speaker1.personality}
                   onChange={(e) => setSpeaker1({ ...speaker1, personality: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
                   placeholder="متحمسة وفضولية ذات طاقة عالية"
                 />
               </div>
@@ -351,7 +548,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   type="text"
                   value={speaker2.name}
                   onChange={(e) => setSpeaker2({ ...speaker2, name: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 font-bold focus:outline-none bg-[#181818] text-[#f5f5f4]"
                   placeholder="خالد"
                 />
               </div>
@@ -361,7 +558,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 <select
                   value={speaker2.voice}
                   onChange={(e) => setSpeaker2({ ...speaker2, voice: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
                 >
                   {ALL_VOICES.map((v) => (
                     <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
@@ -377,29 +574,24 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   type="text"
                   value={speaker2.personality}
                   onChange={(e) => setSpeaker2({ ...speaker2, personality: e.target.value })}
-                  className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                  className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
                   placeholder="هادئ، عميق النبرة، ورزين"
                 />
               </div>
             </div>
           </div>
 
-          {/* Acoustic DSP Tuning */}
-          <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
-            <span className="font-bold text-xs block text-yellow-400">🎛️ معالجة الصوت الصوتية (DSP):</span>
-            <div className="flex items-center justify-between text-xs">
-              <span>السرعة الإيقاعية ({speed.toFixed(2)}x):</span>
-              <input
-                type="range"
-                min="0.75"
-                max="1.4"
-                step="0.05"
-                value={speed}
-                onChange={(e) => setSpeed(parseFloat(e.target.value))}
-                className="w-32 accent-yellow-400 cursor-pointer"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer pt-1">
+          {/* Tone & Speed + Sub-Bass DSP Tuning */}
+          <ToneSpeedControls
+            values={toneSpeed}
+            onChange={setToneSpeed}
+            isDark={isDark}
+            defaultIntensity={50}
+            defaultStyle="Natural"
+          />
+
+          <div className={`border-2 border-bauhaus-black p-3 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
+            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
               <input
                 type="checkbox"
                 checked={isTrailerBass}
@@ -411,11 +603,24 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Script Editor & AI Writer (7 Cols) */}
-        <div className={`lg:col-span-7 p-4 flex flex-col justify-between ${
+        {/* Draggable Vertical Splitter Handle (Desktop) */}
+        <div
+          onMouseDown={() => {
+            isResizingPanelRef.current = true;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+          }}
+          title="اسحب يميناً أو يساراً لتغيير عرض البانل"
+          className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center bg-bauhaus-black hover:bg-yellow-400/80 transition-colors group"
+        >
+          <div className="w-0.5 h-10 bg-yellow-400/60 group-hover:bg-black rounded-full" />
+        </div>
+
+        {/* Left Panel in RTL: Script Editor & AI Writer */}
+        <div className={`flex-1 min-w-0 p-3.5 flex flex-col gap-3 ${
           isDark ? 'bg-[#0f0f0f] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'
         }`}>
-          <div>
+          <div className="flex flex-col min-w-0">
             {/* AI Scriptwriter Bar */}
             <div className={`border-2 border-bauhaus-black p-3 mb-3 ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
               <div className="flex items-center justify-between mb-1.5">
@@ -424,13 +629,13 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 </span>
                 <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>يكتب الحوار تلقائياً بصيغة المتحدثين</span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
                   type="text"
                   value={topicPrompt}
                   onChange={(e) => setTopicPrompt(e.target.value)}
-                  placeholder="اكتب فكرة الحوار (مثال: مناقشة أحدث كاميرات السينما بين مصور ومخرج)..."
-                  className="flex-1 border-2 border-bauhaus-black p-2 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
+                  placeholder="اكتب فكرة الحوار (مثال: نقاش عن أحدث كاميرات السينما)..."
+                  className="flex-1 min-w-0 border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
                 />
                 <button
                   onClick={handleGenerateScriptWithAI}
@@ -478,27 +683,33 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
               onInsertTag={handleInsertTag}
               disabled={isSynthesizing || isGeneratingScript}
               onOpenGuide={() => setIsDeliveryGuideOpen(true)}
-              uiStyle={uiStyle}
               theme={theme}
+              allowCustomTag={true}
             />
 
-            {/* Script Textarea */}
+            {/* Script Textarea - persisted height across tab switches */}
             <textarea
               ref={textareaRef}
               value={script}
               onChange={(e) => setScript(e.target.value)}
-              rows={11}
-              className="w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y bg-[#181818] text-[#f5f5f4]"
+              onMouseUp={syncTextareaHeight}
+              onBlur={() => {
+                syncTextareaHeight();
+                const normalized = normalizeBracketTags(script);
+                if (normalized !== script) setScript(normalized);
+              }}
+              style={{ height: `${textareaHeight}px` }}
+              className="w-full min-h-[180px] max-h-[85vh] border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-3 font-mono text-sm leading-relaxed focus:outline-none resize-y bg-[#181818] text-[#f5f5f4]"
               placeholder={`اكتب الحوار هنا بهذا الشكل بالضبط:\n${speaker1.name}: سطر المتحدث الأول...\n${speaker2.name}: رد المتحدث الثاني...`}
             />
 
-            <p className={`text-[11px] mt-1 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
+            <p className={`text-[11px] mt-1.5 flex-shrink-0 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
               💡 شرط أساسي في Gemini Multi-Speaker: يجب أن يبدأ كل سطر باسم المتحدث متبوعاً بنقطتين (<code className="font-bold text-yellow-400">{speaker1.name}:</code> و <code className="font-bold text-yellow-400">{speaker2.name}:</code>) ليعرف النموذج أي صوت يخص كل جملة.
             </p>
           </div>
 
           {/* Action Bar */}
-          <div className="mt-4 pt-3 border-t-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
             <BauhausButton
               onClick={handleGenerateAudio}
               disabled={isSynthesizing}

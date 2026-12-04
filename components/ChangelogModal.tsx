@@ -60,6 +60,28 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
             </ul>
           </div>
 
+          {/* Version 2.2.0 Entry */}
+          <div className="border-3 border-emerald-400 bg-[#262626] p-4 shadow-hard-sm text-[#f5f5f4]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-emerald-400/40 pb-2.5 mb-3">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 bg-emerald-400 text-black font-mono font-black text-xs border border-black rounded-xs">
+                  v2.2.0
+                </span>
+                <span className="font-black text-sm text-emerald-400">
+                  الذكاء الإخراجي المتقدم، القوائم الملونة، Workspace، ودقة الوسوم بالمللي ثانية
+                </span>
+              </div>
+              <span className="text-[10px] font-bold text-emerald-400/80 font-mono">2026-12-04</span>
+            </div>
+            <ul className="list-disc list-inside space-y-1.5 text-xs leading-relaxed text-gray-200">
+              <li><strong>كاتب الإخراج الذكي (AI Director):</strong> توليد 3 مقترحات إخراجية كاملة في بروفايل المخرج مع نسخ البرومبت وحفظه كبريسيت.</li>
+              <li><strong>تنظيم البريسيتات في 4 قوائم منسدلة ملونة:</strong> بريسيت المخرج، بريسيت بودكاست، بريسيت المعلق الفردي، وبريسيت SYNERGY مع إيموجي موحد.</li>
+              <li><strong>نظام Workspace وفواصل السحب:</strong> حفظ واستدعاء مقاسات البانل ومربعات النص في <code className="text-yellow-400">data/workspaces.json</code> مع ثبات كامل أثناء التنقل.</li>
+              <li><strong>تجزئة الوسوم والوقفات الرقمية:</strong> تطبيق كل وسم إلقاء على جملته فقط مع إدراج صمت رقمي دقيق للوقفات عبر الأوضاع الثلاثة، ودعم الوسوم الحرة <code className="text-yellow-400">[]</code>.</li>
+              <li><strong>تبسيط وتخفيف الواجهة:</strong> إزالة الوضع الكلاسيكي وتوحيد النمط الحديث وجعل شعار ZHR SYNERGY زر هوم.</li>
+            </ul>
+          </div>
+
           {/* Version 2.1.0 Entry */}
           <div className="border-3 border-yellow-400 bg-[#262626] p-4 shadow-hard-sm text-[#f5f5f4]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-yellow-400/40 pb-2.5 mb-3">

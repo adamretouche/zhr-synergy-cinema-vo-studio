@@ -10,6 +10,7 @@ interface CommandTagsBarProps {
   onOpenGuide?: () => void;
   uiStyle?: 'modern' | 'classic';
   theme?: 'dark' | 'light';
+  allowCustomTag?: boolean;
 }
 
 interface CommandTag {
@@ -40,6 +41,7 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
   onOpenGuide,
   uiStyle = 'modern',
   theme = 'dark',
+  allowCustomTag = true,
 }) => {
   const isDark = theme === 'dark';
 
@@ -86,6 +88,18 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
                 </button>
               );
             })}
+            {allowCustomTag && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onInsertTag('[]')}
+                className="flex items-center gap-1 px-2 py-0.5 text-[11px] font-black rounded-lg border border-dashed border-emerald-400/70 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-400 hover:text-black hover:border-emerald-400 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
+                title="إدراج قوسين فارغين لكتابة توجيه إلقاء حر خاص بك"
+              >
+                <span className="text-[10px]">✏️</span>
+                <span>[ وسم حر ]</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -151,6 +165,18 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
               </button>
             );
           })}
+          {allowCustomTag && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onInsertTag('[]')}
+              className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-black border border-dashed border-emerald-400 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-400 hover:text-black transition-all shadow-xs active:translate-y-0.5 disabled:opacity-50 cursor-pointer rounded-xs"
+              title="إدراج قوسين فارغين لكتابة توجيه إلقاء حر خاص بك"
+            >
+              <span className="text-[10px]">✏️</span>
+              <span>[ وسم حر ]</span>
+            </button>
+          )}
         </div>
       </div>
 

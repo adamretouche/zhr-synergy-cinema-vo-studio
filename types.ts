@@ -29,6 +29,26 @@ export interface IntroStyle {
   avatarSrc?: string; // Path to avatar image
   audioSrc?: string; // Path to pre-generated audio file
   isCustom?: boolean;
+  presetGroup?: 'director' | 'podcast' | 'single';
+  directorData?: {
+    voice: string;
+    characterName: string;
+    sceneTitle: string;
+    sceneDescription: string;
+    vocalSmile: boolean;
+    chestResonance: boolean;
+    style: string;
+    dynamics: string;
+    pace: string;
+    accent: string;
+    transcript: string;
+  };
+  podcastData?: {
+    topic: string;
+    speaker1: { name: string; voice: string; personality: string };
+    speaker2: { name: string; voice: string; personality: string };
+    script: string;
+  };
   customVoiceSettings?: VoiceSettings;
   customEmotionSettings?: EmotionSettings;
   systemInstruction?: string;

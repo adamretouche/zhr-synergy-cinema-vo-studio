@@ -39,7 +39,7 @@ if [ -f "$CHECKPOINT_DOC" ]; then
 fi
 
 # 3. حفظ النسخ التاريخية المستقلة تماماً عبر git archive
-ALL_VERSIONS=("v1.0.0" "v1.0.1-beta" "v2.0.0" "v2.0.1" "v2.1.0" "v2.1.1")
+ALL_VERSIONS=("v1.0.0" "v1.0.1-beta" "v2.0.0" "v2.0.1" "v2.1.0" "v2.1.1" "v2.2.0")
 
 for VER in "${ALL_VERSIONS[@]}"; do
     TARGET_VER_DIR="$DEST_ROOT/Versions/$VER"
@@ -89,7 +89,7 @@ fi
 echo "$SEQ" > "$SEQ_FILE"
 
 SEQ_PADDED=$(printf "%03d" "$SEQ")
-ZIP_NAME="synergy-vo-backup-${SEQ_PADDED}-v2.1.0-${TIMESTAMP}.zip"
+ZIP_NAME="synergy-vo-backup-${SEQ_PADDED}-v2.2.0-${TIMESTAMP}.zip"
 ZIP_PATH="$DEST_ROOT/Backups/$ZIP_NAME"
 
 # 6. ضغط المشروع بالكامل كنسخة احتياطية مشفرة ومنظمة
@@ -118,7 +118,7 @@ if [ ! -f "$MANIFEST" ]; then
 EOF
 fi
 
-echo "| **#$SEQ_PADDED** (v2.1.0) | $HUMAN_DATE | \`$ZIP_NAME\` | $ZIP_SIZE | مكتمل وموثق ✓ (إصدار جرافيت الحريري المات والواجهة الموحدة) |" >> "$MANIFEST"
+echo "| **#$SEQ_PADDED** (v2.2.0) | $HUMAN_DATE | \`$ZIP_NAME\` | $ZIP_SIZE | مكتمل وموثق ✓ (إصدار الذكاء الإخراجي وWorkspace ودقة الوسوم) |" >> "$MANIFEST"
 
 # 8. ملف الدليل الإرشادي في قوقل درايف
 cat << EOF > "$DEST_ROOT/README.md"
@@ -131,19 +131,19 @@ cat << EOF > "$DEST_ROOT/README.md"
   * **\`Versions/v1.0.1-beta/\`**: النسخة التجريبية لمعالجة الصوت البشري وتصفير pitch.
   * **\`Versions/v2.0.0/\`**: الإصدار الرئيسي (Zero-Glitch, Parallel Chunks, A/B Player, Smart Tashkeel).
   * **\`Versions/v2.0.1/\`**: إصدار حفظ وتصدير البريسيتات السحابية.
-  * **\`Versions/v2.1.0/\`**: أحدث إصدار معتمد بنمط جرافيت الحريري المات والواجهة السينمائية الموحدة.
+  * **\`Versions/v2.2.0/\`**: أحدث إصدار معتمد (الذكاء الإخراجي وWorkspace ودقة الوسوم).
 * **\`Source/\`**: أحدث نسخة حية ومباشرة من السورس كود والملفات البرمجية (جاهزة للاسترجاع الفوري).
 * **\`Backups/\`**: أرشيفات مضغوطة مرقمة زمنياً لكل إصدار وتحديث لحمايتها من أي فقدان.
 * **\`Documentation/\`**: وثائق الاعتماد وخرائط التطوير ونقاط المراجعة الفنية.
 * **\`Exports_Audio/\`**: مجلد مخصص لحفظ وتنزيل التعليقات الصوتية والمخرجات النهائية بصيغة WAV.
 * **\`BACKUP_MANIFEST.md\`**: سجل التتبع الزمني لكافة النسخ المرفوعة.
 
-آخر تحديث تمت مزامنته: $HUMAN_DATE (النسخة #$SEQ_PADDED — v2.1.0).
+آخر تحديث تمت مزامنته: $HUMAN_DATE (النسخة #$SEQ_PADDED — v2.2.0).
 EOF
 
 echo "=================================================================="
 echo " 🎉 اكتملت المزامنة والرفع إلى Google Drive بنجاح تام 100%!"
 echo " 📁 المسار في قوقل درايف: My Drive/Synergy-Cinema-VO-Studio"
-echo " 📦 رقم النسخة التسلسلي: #$SEQ_PADDED (الإصدار v2.1.0)"
+echo " 📦 رقم النسخة التسلسلي: #$SEQ_PADDED (الإصدار v2.2.0)"
 echo " 🔒 تم عزل وتثبيت كافة الإصدارات السابقة والحالية بشكل مستقل في: Versions/"
 echo "=================================================================="

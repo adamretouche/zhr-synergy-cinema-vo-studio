@@ -2,22 +2,33 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { IntroStyle } from '../types';
 import { ALL_VOICES } from '../voices';
 import {
   generateSpeech,
   createWavBlob,
   convertAudioToMp3,
   tashkeelArabicScript,
+  generateDirectorProposals,
+  DirectorProposal,
 } from '../services/geminiService';
 import { BauhausButton, DownloadIcon } from './BauhausComponents';
+import { CommandTagsBar } from './CommandTagsBar';
+import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
+import { ToneSpeedControls, ToneSpeedValues } from './ToneSpeedControls';
+import { normalizeBracketTags, insertTagAtCursor } from '../lib/scriptTags';
+import { WorkspaceLayout, DEFAULT_WORKSPACE_LAYOUT, clamp } from '../lib/workspaceLayout';
 
 interface DirectorProfileStudioProps {
   apiKey?: string;
   model?: string;
   onUsageUpdate?: (tokens: number, cost: number, seconds: number) => void;
   theme?: 'dark' | 'light';
-  uiStyle?: 'modern' | 'classic';
+  onSaveToGlobalPresets?: (preset: IntroStyle) => Promise<void> | void;
+  externalPreset?: IntroStyle | null;
+  workspaceLayout?: WorkspaceLayout;
+  onUpdateWorkspaceLayout?: (partial: Partial<WorkspaceLayout>) => void;
 }
 
 const PRESET_PROFILES = [
@@ -70,7 +81,10 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
   model,
   onUsageUpdate,
   theme = 'dark',
-  uiStyle = 'modern',
+  onSaveToGlobalPresets,
+  externalPreset,
+  workspaceLayout,
+  onUpdateWorkspaceLayout,
 }) => {
   const isDark = theme === 'dark';
   const [profile, setProfile] = useState(PRESET_PROFILES[0]);
@@ -81,6 +95,103 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
   const [isConvertingMp3, setIsConvertingMp3] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDeliveryGuideOpen, setIsDeliveryGuideOpen] = useState(false);
+  const [toneSpeed, setToneSpeed] = useState<ToneSpeedValues>({
+    pitch: 0,
+    speed: 1.0,
+    intensity: 85,
+    voiceStyle: 'cinematic',
+  });
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [panelWidthPct, setPanelWidthPct] = useState<number>(
+    workspaceLayout?.directorPanelWidthPct ?? DEFAULT_WORKSPACE_LAYOUT.directorPanelWidthPct
+  );
+  const [textareaHeight, setTextareaHeight] = useState<number>(
+    workspaceLayout?.directorTextareaHeight ?? DEFAULT_WORKSPACE_LAYOUT.directorTextareaHeight
+  );
+  const latestPctRef = useRef(panelWidthPct);
+  const onUpdateLayoutRef = useRef(onUpdateWorkspaceLayout);
+  onUpdateLayoutRef.current = onUpdateWorkspaceLayout;
+  const isResizingPanelRef = useRef(false);
+
+  useEffect(() => {
+    if (workspaceLayout) {
+      setPanelWidthPct(workspaceLayout.directorPanelWidthPct);
+      latestPctRef.current = workspaceLayout.directorPanelWidthPct;
+      setTextareaHeight(workspaceLayout.directorTextareaHeight);
+    }
+  }, [workspaceLayout?.directorPanelWidthPct, workspaceLayout?.directorTextareaHeight]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isResizingPanelRef.current || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const pct = ((rect.right - e.clientX) / rect.width) * 100;
+      const clamped = Math.round(clamp(pct, 25, 58) * 10) / 10;
+      latestPctRef.current = clamped;
+      setPanelWidthPct(clamped);
+    };
+    const onUp = () => {
+      if (isResizingPanelRef.current) {
+        isResizingPanelRef.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        onUpdateLayoutRef.current?.({ directorPanelWidthPct: latestPctRef.current });
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  const syncTextareaHeight = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const h = Math.round(el.getBoundingClientRect().height);
+    if (h >= 160 && h !== textareaHeight) {
+      const clampedH = clamp(h, 160, 900);
+      setTextareaHeight(clampedH);
+      onUpdateLayoutRef.current?.({ directorTextareaHeight: clampedH });
+    }
+  };
+
+  useEffect(() => {
+    if (externalPreset?.directorData) {
+      const dd = externalPreset.directorData;
+      setProfile({
+        title: externalPreset.name,
+        voice: dd.voice || 'charon',
+        characterName: dd.characterName || '',
+        sceneTitle: dd.sceneTitle || '',
+        sceneDescription: dd.sceneDescription || '',
+        vocalSmile: Boolean(dd.vocalSmile),
+        chestResonance: Boolean(dd.chestResonance),
+        style: dd.style || '',
+        dynamics: dd.dynamics || '',
+        pace: dd.pace || '',
+        accent: dd.accent || '',
+        transcript: dd.transcript || '',
+      });
+      setStatusNote(`🎬 تم تحميل بريسيت المخرج "${externalPreset.name}"`);
+      setTimeout(() => setStatusNote(null), 3000);
+    }
+  }, [externalPreset]);
+
+  const handleInsertTag = (tag: string) => {
+    const el = textareaRef.current;
+    const { nextText, cursorPos } = insertTagAtCursor(profile.transcript, tag, el);
+    setProfile((prev) => ({ ...prev, transcript: nextText }));
+    if (el) {
+      setTimeout(() => {
+        el.focus();
+        el.setSelectionRange(cursorPos, cursorPos);
+      }, 10);
+    }
+  };
 
   const handleApplyPreset = (p: typeof PRESET_PROFILES[0]) => {
     setProfile(p);
@@ -106,6 +217,75 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
     }
   };
 
+  const [directorIdea, setDirectorIdea] = useState('');
+  const [isGeneratingDirector, setIsGeneratingDirector] = useState(false);
+  const [directorProposals, setDirectorProposals] = useState<DirectorProposal[]>([]);
+  const [selectedProposalIdx, setSelectedProposalIdx] = useState<number | null>(null);
+  const [isSavingDirectorPreset, setIsSavingDirectorPreset] = useState(false);
+  const [newDirectorPresetName, setNewDirectorPresetName] = useState('');
+  const [customDirectorPresets, setCustomDirectorPresets] = useState<Array<{
+    id: string;
+    title: string;
+    voice: string;
+    characterName: string;
+    sceneTitle: string;
+    sceneDescription: string;
+    vocalSmile: boolean;
+    chestResonance: boolean;
+    style: string;
+    dynamics: string;
+    pace: string;
+    accent: string;
+    transcript: string;
+  }>>(() => {
+    try {
+      const saved = localStorage.getItem('synergy_custom_director_presets_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleGenerateDirectorProposals = async () => {
+    if (!directorIdea.trim()) {
+      setError('يرجى كتابة فكرة المشهد أو أسلوب المخرج أولاً.');
+      return;
+    }
+    setIsGeneratingDirector(true);
+    setError(null);
+    setStatusNote('✨ جاري استشارة كاتب الإخراج الذكي لتوليد 3 مقترحات...');
+    try {
+      const proposals = await generateDirectorProposals(directorIdea, apiKey);
+      setDirectorProposals(proposals);
+      if (proposals.length > 0) {
+        setSelectedProposalIdx(0);
+        const p = proposals[0];
+        setProfile({
+          title: p.title || profile.title,
+          voice: p.voice || 'charon',
+          characterName: p.characterName || '',
+          sceneTitle: p.sceneTitle || '',
+          sceneDescription: p.sceneDescription || '',
+          vocalSmile: Boolean(p.vocalSmile),
+          chestResonance: Boolean(p.chestResonance),
+          style: p.style || '',
+          dynamics: p.dynamics || '',
+          pace: p.pace || '',
+          accent: p.accent || '',
+          transcript: p.transcript || profile.transcript,
+        });
+        setStatusNote('✅ تم توليد 3 مقترحات إخراجية! اختر المقترح المناسب للمعاينة أو التوليد.');
+      } else {
+        setStatusNote('⚠️ لم يتم إرجاع مقترحات، حاول صياغة الفكرة بشكل أوضح.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'فشل توليد المقترحات الإخراجية.');
+      setStatusNote(null);
+    } finally {
+      setIsGeneratingDirector(false);
+    }
+  };
+
   // Compile engineered prompt mimicking Google's Audio Profile paradigm
   const compileProfilePrompt = () => {
     const smileDirective = profile.vocalSmile
@@ -126,6 +306,7 @@ ${resonanceDirective}
 Dynamics: ${profile.dynamics}
 Pace: ${profile.pace}
 Accent/Timbre: ${profile.accent}
+Engine Tuning: Style=${toneSpeed.voiceStyle}, Speed=${toneSpeed.speed.toFixed(2)}x, Pitch=${toneSpeed.pitch}, Intensity=${toneSpeed.intensity}%
 
 Say the following transcript verbatim:`;
   };
@@ -140,19 +321,24 @@ Say the following transcript verbatim:`;
     setAudioUrl(null);
     setRawAudioBase64(null);
 
+    const normalizedTranscript = normalizeBracketTags(profile.transcript);
+    if (normalizedTranscript !== profile.transcript) {
+      setProfile((prev) => ({ ...prev, transcript: normalizedTranscript }));
+    }
+
     try {
       const compiledInstruction = compileProfilePrompt();
 
       const result = await generateSpeech(
-        profile.transcript,
+        normalizedTranscript,
         profile.voice,
         compiledInstruction,
         apiKey,
         {
-          pitch: profile.chestResonance ? -4 : 0,
-          speed: profile.vocalSmile ? 1.05 : (profile.chestResonance ? 0.92 : 1.0),
-          intensity: 85,
-          style: 'cinematic',
+          pitch: toneSpeed.pitch + (profile.chestResonance ? -4 : 0),
+          speed: toneSpeed.speed,
+          intensity: toneSpeed.intensity,
+          style: toneSpeed.voiceStyle,
           tone: profile.chestResonance ? 'deep' : 'warm',
           dialect: 'standard_arabic',
           purpose: 'cinematic',
@@ -205,7 +391,7 @@ Say the following transcript verbatim:`;
   };
 
   return (
-    <div dir="rtl" className={`w-full text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
+    <div dir="rtl" className={`w-full min-w-0 overflow-x-hidden text-right font-sans transition-colors ${isDark ? 'bg-[#0d0d0d] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
       {/* Header Banner */}
       <div className="bg-bauhaus-yellow text-bauhaus-black p-4 border-b-4 border-bauhaus-black flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -232,6 +418,27 @@ Say the following transcript verbatim:`;
               {p.title.split(':')[0]}
             </button>
           ))}
+          {customDirectorPresets.map((p) => (
+            <div key={p.id} className="inline-flex items-center border-2 border-bauhaus-black bg-[#181818] shadow-sm">
+              <button
+                onClick={() => handleApplyPreset(p)}
+                className="text-xs font-black hover:bg-yellow-400 hover:text-black text-emerald-400 px-2.5 py-1 transition-all cursor-pointer"
+              >
+                🎬 {p.title}
+              </button>
+              <button
+                onClick={() => {
+                  const updated = customDirectorPresets.filter((item) => item.id !== p.id);
+                  setCustomDirectorPresets(updated);
+                  localStorage.setItem('synergy_custom_director_presets_v1', JSON.stringify(updated));
+                }}
+                title="حذف البروفايل"
+                className="text-xs font-black text-red-400 hover:bg-red-600 hover:text-white px-1.5 py-1 border-r border-bauhaus-black cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -248,15 +455,21 @@ Say the following transcript verbatim:`;
         </div>
       )}
 
-      {/* Main Form: Profile Directives on left, Script on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b-4 border-bauhaus-black">
-        {/* Left Column: Scene & Notes Directives (5 Cols) */}
-        <div className={`lg:col-span-5 p-4 border-l-0 lg:border-l-4 border-bauhaus-black flex flex-col gap-3 ${
-          isDark ? 'bg-[#121212]' : 'bg-[#222222]'
-        }`}>
+      {/* Main Resizable Split: Directives Panel on right (RTL), Script on left */}
+      <div
+        ref={containerRef}
+        className="flex flex-col lg:flex-row border-b-4 border-bauhaus-black min-w-0"
+      >
+        {/* Right Panel in RTL: Scene & Notes Directives */}
+        <div
+          style={{ ['--dir-panel-w' as any]: `${panelWidthPct}%` }}
+          className={`w-full lg:w-[var(--dir-panel-w)] min-w-0 shrink-0 p-3.5 border-b-4 lg:border-b-0 border-bauhaus-black flex flex-col gap-3 ${
+            isDark ? 'bg-[#121212]' : 'bg-[#222222]'
+          }`}
+        >
           <div className={`border-2 border-bauhaus-black p-3 space-y-2 ${isDark ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'}`}>
             <span className="font-black text-xs block pb-1 border-b text-yellow-400 border-[#383838]">
-              🎭 هوية المعلق والمشهد (Audio Profile & Scene):
+              🎭 هوية المعلق والمشهد (Audio Profile &amp; Scene):
             </span>
 
             <div>
@@ -265,7 +478,7 @@ Say the following transcript verbatim:`;
                 type="text"
                 value={profile.characterName}
                 onChange={(e) => setProfile({ ...profile, characterName: e.target.value })}
-                className="w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs font-bold focus:outline-none bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
@@ -274,7 +487,7 @@ Say the following transcript verbatim:`;
               <select
                 value={profile.voice}
                 onChange={(e) => setProfile({ ...profile, voice: e.target.value })}
-                className="w-full border-2 border-bauhaus-black p-1 text-xs font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs font-bold focus:outline-none cursor-pointer bg-[#181818] text-[#f5f5f4]"
               >
                 {ALL_VOICES.map((v) => (
                   <option key={v.name} value={v.name.toLowerCase()} className="text-[#f5f5f4] bg-[#181818]">
@@ -285,12 +498,22 @@ Say the following transcript verbatim:`;
             </div>
 
             <div>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">عنوان المشهد (Scene Title):</label>
+              <input
+                type="text"
+                value={profile.sceneTitle}
+                onChange={(e) => setProfile({ ...profile, sceneTitle: e.target.value })}
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
+              />
+            </div>
+
+            <div>
               <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">بيئة ومكان المشهد (The Scene):</label>
               <textarea
                 value={profile.sceneDescription}
                 onChange={(e) => setProfile({ ...profile, sceneDescription: e.target.value })}
                 rows={2}
-                className="w-full border-2 border-bauhaus-black p-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
               />
             </div>
           </div>
@@ -301,45 +524,55 @@ Say the following transcript verbatim:`;
               🎬 ملاحظات المخرج الصوتي (Director's Directives):
             </span>
 
-            <div className="flex gap-4">
-              <label className="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={profile.vocalSmile}
                   onChange={(e) => setProfile({ ...profile, vocalSmile: e.target.checked })}
-                  className="w-4 h-4 accent-yellow-400"
+                  className="w-4 h-4 accent-yellow-400 shrink-0"
                 />
                 <span>ابتسامة الصوت (Vocal Smile)</span>
               </label>
 
-              <label className="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={profile.chestResonance}
                   onChange={(e) => setProfile({ ...profile, chestResonance: e.target.checked })}
-                  className="w-4 h-4 accent-yellow-400"
+                  className="w-4 h-4 accent-yellow-400 shrink-0"
                 />
-                <span>رنين الصدر التريلري (Sub-Bass)</span>
+                <span>رنين الصدر (Sub-Bass)</span>
               </label>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">الديناميكية ونبرة الصوت (Dynamics & Style):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">أسلوب الإلقاء (Style):</label>
               <input
                 type="text"
                 value={profile.style}
                 onChange={(e) => setProfile({ ...profile, style: e.target.value })}
-                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">السرعة والإيقاع (Pace & Cadence):</label>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">الديناميكية الصوتية (Dynamics):</label>
+              <input
+                type="text"
+                value={profile.dynamics}
+                onChange={(e) => setProfile({ ...profile, dynamics: e.target.value })}
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold mb-0.5 text-[#f5f5f4]">السرعة والإيقاع (Pace &amp; Cadence):</label>
               <input
                 type="text"
                 value={profile.pace}
                 onChange={(e) => setProfile({ ...profile, pace: e.target.value })}
-                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
               />
             </div>
 
@@ -349,15 +582,36 @@ Say the following transcript verbatim:`;
                 type="text"
                 value={profile.accent}
                 onChange={(e) => setProfile({ ...profile, accent: e.target.value })}
-                className="w-full border-2 border-bauhaus-black p-1 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-400 bg-[#181818] text-[#f5f5f4]"
+                className="w-full border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-1.5 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4]"
               />
             </div>
           </div>
+
+          <ToneSpeedControls
+            values={toneSpeed}
+            onChange={setToneSpeed}
+            isDark={isDark}
+            defaultIntensity={85}
+            defaultStyle="Cinematic"
+          />
         </div>
 
-        {/* Right Column: Transcript & Engineered Prompt Preview (7 Cols) */}
-        <div className={`lg:col-span-7 p-4 flex flex-col justify-between ${isDark ? 'bg-[#0f0f0f] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-          <div>
+        {/* Draggable Vertical Splitter Handle (Desktop) */}
+        <div
+          onMouseDown={() => {
+            isResizingPanelRef.current = true;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+          }}
+          title="اسحب يميناً أو يساراً لتغيير عرض البانل"
+          className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center bg-bauhaus-black hover:bg-yellow-400/80 transition-colors group"
+        >
+          <div className="w-0.5 h-10 bg-yellow-400/60 group-hover:bg-black rounded-full" />
+        </div>
+
+        {/* Left Panel in RTL: Transcript & Engineered Prompt Preview */}
+        <div className={`flex-1 min-w-0 p-3.5 flex flex-col gap-3 ${isDark ? 'bg-[#0f0f0f] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
+          <div className="flex flex-col min-w-0">
             <div className="flex items-center justify-between mb-2">
               <span className="font-black text-xs text-yellow-400">
                 📜 سكريبت التعليق (Transcript):
@@ -372,26 +626,201 @@ Say the following transcript verbatim:`;
               </button>
             </div>
 
+            {/* Quick Command Tags Bar for Delivery Guidance */}
+            <CommandTagsBar
+              onInsertTag={handleInsertTag}
+              disabled={isSynthesizing}
+              onOpenGuide={() => setIsDeliveryGuideOpen(true)}
+              theme={theme}
+            />
+
             <textarea
+              ref={textareaRef}
               value={profile.transcript}
               onChange={(e) => setProfile({ ...profile, transcript: e.target.value })}
-              rows={6}
-              className="w-full border-3 border-bauhaus-black p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-y mb-3 bg-[#181818] text-[#f5f5f4]"
+              onMouseUp={syncTextareaHeight}
+              onBlur={() => {
+                syncTextareaHeight();
+                const normalized = normalizeBracketTags(profile.transcript);
+                if (normalized !== profile.transcript) {
+                  setProfile((prev) => ({ ...prev, transcript: normalized }));
+                }
+              }}
+              style={{ height: `${textareaHeight}px` }}
+              className="w-full min-h-[160px] max-h-[80vh] border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-3 font-mono text-sm leading-relaxed focus:outline-none resize-y mb-3 bg-[#181818] text-[#f5f5f4]"
             />
+
+            {/* AI Director Bar */}
+            <div className={`border-2 border-bauhaus-black p-3 mb-3 ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-black text-xs flex items-center gap-1 text-yellow-400">
+                  ✨ كاتب الإخراج الذكي (AI Director):
+                </span>
+                <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
+                  يقترح 3 أساليب إخراجية (Scene, Dynamics, Cadence, Vocal Smile)
+                </span>
+              </div>
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                <input
+                  type="text"
+                  value={directorIdea}
+                  onChange={(e) => setDirectorIdea(e.target.value)}
+                  placeholder="اكتب فكرة المشهد أو أسلوب مخرج عالمي (مثال: تريلر نولان متوتر)..."
+                  className="flex-1 min-w-0 border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
+                />
+                <button
+                  type="button"
+                  onClick={handleGenerateDirectorProposals}
+                  disabled={isGeneratingDirector}
+                  className="bg-yellow-400 text-black px-3 py-2 text-xs font-black border-2 border-bauhaus-black hover:bg-yellow-300 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer shadow-hard-sm"
+                >
+                  {isGeneratingDirector ? 'جاري التحليل...' : 'توليد 3 مقترحات'}
+                </button>
+              </div>
+
+              {directorProposals.length > 0 && (
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">
+                  {directorProposals.map((prop, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => {
+                        setSelectedProposalIdx(idx);
+                        setProfile({
+                          title: prop.title || profile.title,
+                          voice: prop.voice || 'charon',
+                          characterName: prop.characterName || '',
+                          sceneTitle: prop.sceneTitle || '',
+                          sceneDescription: prop.sceneDescription || '',
+                          vocalSmile: Boolean(prop.vocalSmile),
+                          chestResonance: Boolean(prop.chestResonance),
+                          style: prop.style || '',
+                          dynamics: prop.dynamics || '',
+                          pace: prop.pace || '',
+                          accent: prop.accent || '',
+                          transcript: prop.transcript || profile.transcript,
+                        });
+                      }}
+                      className={`p-2 border-2 cursor-pointer transition-all text-right ${
+                        selectedProposalIdx === idx
+                          ? 'border-yellow-400 bg-[#2a2410]'
+                          : 'border-bauhaus-black bg-[#141414] hover:border-yellow-400/60'
+                      }`}
+                    >
+                      <div className="text-xs font-black text-yellow-400 mb-1">
+                        مقترح {idx + 1}: {prop.title}
+                      </div>
+                      <div className="text-[10px] text-gray-300 line-clamp-2">{prop.style}</div>
+                      <div className="text-[10px] text-emerald-400 mt-1 font-bold">
+                        🎙️ {prop.voice} · {prop.vocalSmile ? 'ابتسامة صوتية' : 'جدي'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Engineered Prompt Preview */}
             <div className={`border-2 border-bauhaus-black p-2.5 ${isDark ? 'bg-[#181818]' : 'bg-[#262626]'}`}>
-              <span className={`text-[10px] font-bold block mb-1 ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
-                🔍 معاينة برومبت المخرج الصوتي الهندسي المرسل لـ Gemini API:
-              </span>
-              <pre className="text-[10px] font-mono overflow-x-auto max-h-32 p-2 border whitespace-pre-wrap bg-[#141414] text-yellow-400 border-[#383838]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <span className={`text-[10px] font-bold ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
+                  🔍 معاينة برومبت المخرج الصوتي الهندسي المرسل لـ Gemini API:
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(compileProfilePrompt());
+                      setStatusNote('📋 تم نسخ برومبت المخرج الصوتي بنجاح!');
+                    }}
+                    className="text-[10px] font-black bg-[#262626] hover:bg-yellow-400 hover:text-black text-yellow-400 border border-bauhaus-black px-2 py-1 whitespace-nowrap cursor-pointer"
+                  >
+                    📋 نسخ البرومبت
+                  </button>
+                  {!isSavingDirectorPreset ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewDirectorPresetName('');
+                        setIsSavingDirectorPreset(true);
+                      }}
+                      className="text-[10px] font-black bg-emerald-600 hover:bg-emerald-500 text-white border border-bauhaus-black px-2 py-1 whitespace-nowrap cursor-pointer"
+                    >
+                      💾 حفظ كبريسيت
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1 bg-[#121212] border border-emerald-500 p-0.5 rounded">
+                      <input
+                        type="text"
+                        value={newDirectorPresetName}
+                        onChange={(e) => setNewDirectorPresetName(e.target.value)}
+                        placeholder="اسم البروفايل..."
+                        className="bg-[#1e1e1e] text-white text-[10px] px-2 py-0.5 border border-amber-400/60 rounded focus:outline-none focus:border-yellow-400 w-28"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const title = newDirectorPresetName.trim();
+                          if (!title) return;
+                          const newPreset = {
+                            id: `dir_${Date.now()}`,
+                            title,
+                            ...profile,
+                          };
+                          const updated = [...customDirectorPresets, newPreset];
+                          setCustomDirectorPresets(updated);
+                          localStorage.setItem('synergy_custom_director_presets_v1', JSON.stringify(updated));
+                          if (onSaveToGlobalPresets) {
+                            onSaveToGlobalPresets({
+                              id: newPreset.id,
+                              name: title,
+                              description: profile.style || profile.sceneTitle,
+                              defaultVoice: profile.voice,
+                              templateText: profile.transcript,
+                              color: 'blue',
+                              icon: 'circle',
+                              isCustom: true,
+                              presetGroup: 'director',
+                              directorData: {
+                                voice: profile.voice,
+                                characterName: profile.characterName,
+                                sceneTitle: profile.sceneTitle,
+                                sceneDescription: profile.sceneDescription,
+                                vocalSmile: profile.vocalSmile,
+                                chestResonance: profile.chestResonance,
+                                style: profile.style,
+                                dynamics: profile.dynamics,
+                                pace: profile.pace,
+                                accent: profile.accent,
+                                transcript: profile.transcript,
+                              },
+                            });
+                          }
+                          setIsSavingDirectorPreset(false);
+                          setStatusNote(`✅ تم حفظ "${title}" في قائمة بريسيت المخرج!`);
+                        }}
+                        className="bg-yellow-400 text-black text-[10px] font-black px-1.5 py-0.5 rounded cursor-pointer"
+                      >
+                        حفظ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsSavingDirectorPreset(false)}
+                        className="text-gray-400 hover:text-white text-[10px] font-black px-1 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <pre className="text-[10px] font-mono overflow-x-auto max-h-44 p-2 border whitespace-pre-wrap break-words bg-[#141414] text-yellow-400 border-[#383838]">
                 {compileProfilePrompt()}
               </pre>
             </div>
           </div>
 
           {/* Action Bar */}
-          <div className="mt-4 pt-3 border-t-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t-2 border-bauhaus-black flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
             <BauhausButton
               onClick={handleGenerate}
               disabled={isSynthesizing}
@@ -432,6 +861,13 @@ Say the following transcript verbatim:`;
           </div>
         </div>
       </div>
+
+      {/* Delivery Tags Guide Modal */}
+      <DeliveryTagsGuideModal
+        isOpen={isDeliveryGuideOpen}
+        onClose={() => setIsDeliveryGuideOpen(false)}
+        onInsertTag={handleInsertTag}
+      />
     </div>
   );
 };

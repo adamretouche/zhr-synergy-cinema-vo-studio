@@ -1,5 +1,53 @@
 [
   {
+    "id": "preset_1796399104459_oq61",
+    "name": "ZHR YOUTH KIDS",
+    "description": "بريسيت بصوت Leda ونبرة youthful",
+    "defaultVoice": "Leda",
+    "templateText": "[بحماس] تَدْرُونَ لِيشْ كُلُّ يَوْمٍ عِنْدِي أَحْلَى مِنَ الثَّانِي؟ [نصف ثانية]\nلِأَنِّي أَصْحَى الصُّبْحَ عَلَى ضَحْكَةِ أُمِّي، وَأَرْكُضُ بِالْحَدِيقَةِ مَعَ أَصْحَابِي، [نصف ثانية]\n[بفرح] وَكُلَّ مَا أَرْجَعُ الْبَيْتَ... أَلَاقِي حِكَايَةً جَدِيدَةً تَنْتَظِرْنِي! [نصف ثانية]\nحَيَاتِي بَسِيطَة، بَسْ مَلْيَانَة فَرَحْ..",
+    "color": "yellow",
+    "icon": "circle",
+    "isCustom": true,
+    "customVoiceSettings": {
+      "pitch": 1,
+      "speed": 1.2,
+      "intensity": 86,
+      "style": "natural",
+      "tone": "youthful",
+      "dialect": "  اللهجة  واللكنة  *عمانية*",
+      "purpose": "storytelling"
+    },
+    "customEmotionSettings": {
+      "autoAnalyze": false,
+      "manualEmotion": "طفولي- young kids",
+      "emotionalStyle": "natural"
+    }
+  },
+  {
+    "id": "preset_1795802539644_tyni",
+    "name": "وثائقي فخم",
+    "description": "بريسيت بصوت Algieba ونبرة deep",
+    "defaultVoice": "Algieba",
+    "templateText": "في أقصى جنوبِ شرقِ الجزيرةِ العربية، تتربّعُ سلطنةُ عُمان، لتشكّلَ بوابةً استراتيجيةً مفتوحةً على المحيطِ الهندي. تمتدُ بشريطٍ ساحليٍّ يتجاوزُ ثلاثةَ آلافٍ ومئةِ كيلومتر، وتُشرفُ مباشرةً على مضيقِ هرمز، الشريانِ الحيويِّ لطاقةِ العالم. ومن خلالِ موانئِها العملاقةِ في صحارَ والدقمِ وصلالة، تربطُ ثلاثَ قاراتٍ وتختصرُ طرقَ التجارةِ الدولية. وبـرؤيةِ عُمانَ ألفينِ وأربعين، ترسمُ أرضُ السلامِ مستقبلَ الطاقةِ النظيفةِ والاقتصادِ المتنوّع..",
+    "color": "yellow",
+    "icon": "circle",
+    "isCustom": true,
+    "customVoiceSettings": {
+      "pitch": 0,
+      "speed": 1,
+      "intensity": 39,
+      "style": "cinematic",
+      "tone": "deep",
+      "dialect": "اللغة العربية الفصحى-خليجي- ",
+      "purpose": "cinematic narration"
+    },
+    "customEmotionSettings": {
+      "autoAnalyze": false,
+      "manualEmotion": "  Documentry Epic Gravity & Thrill",
+      "emotionalStyle": "natural"
+    }
+  },
+  {
     "id": "preset_1794863668864",
     "name": "ZHR CENEMATIC THRILL",
     "description": "بريسيت بصوت Algenib وسرعة 1x",

@@ -350,6 +350,40 @@ export const generateDialogueScript = async (
   return data.dialogue || '';
 };
 
+export interface DirectorProposal {
+  title: string;
+  characterName: string;
+  voice: string;
+  sceneTitle: string;
+  sceneDescription: string;
+  vocalSmile: boolean;
+  chestResonance: boolean;
+  style: string;
+  dynamics: string;
+  pace: string;
+  accent: string;
+  transcript: string;
+}
+
+export const generateDirectorProposals = async (
+  idea: string,
+  apiKey?: string
+): Promise<DirectorProposal[]> => {
+  const response = await fetch('/api/gemini/generate-director-proposals', {
+    method: 'POST',
+    headers: getCommonHeaders(),
+    body: JSON.stringify({ idea, apiKey }),
+  });
+
+  if (!response.ok) {
+    const errorJson = await response.json().catch(() => ({}));
+    throw new Error(errorJson.error || 'Failed to generate director proposals.');
+  }
+
+  const data = await response.json();
+  return data.proposals || [];
+};
+
 /**
  * Adds precise Arabic diacritics (تَشْكِيل) to ensure flawless phonetic delivery.
  */

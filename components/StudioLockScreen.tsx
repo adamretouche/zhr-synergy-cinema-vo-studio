@@ -73,7 +73,7 @@ export const StudioLockScreen: React.FC<StudioLockScreenProps> = ({ onAuthentica
           </div>
 
           <span className="bg-yellow-400 text-black px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider border border-black mb-1.5 shadow-2xs">
-            ZHR SYNERGY · CINEMA V.O · v2.1.0
+            ZHR SYNERGY · CINEMA V.O · v2.2.0
           </span>
 
           <h1 className="text-xl sm:text-2xl font-black text-white mt-1">

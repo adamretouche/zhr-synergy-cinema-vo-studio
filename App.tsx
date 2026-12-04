@@ -6,7 +6,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { IntroStyle, VoiceSettings, EmotionSettings, UsageStats, PlatformStudioMode, HistoryEntry } from './types';
 import { ALL_VOICES } from './voices';
 import { StyleSelector } from './components/StyleSelector';
-import { CostQuotaWidget } from './components/CostQuotaWidget';
 import { SavePresetModal } from './components/SavePresetModal';
 import { ExportPresetsModal } from './components/ExportPresetsModal';
 import { SpendHistoryModal } from './components/SpendHistoryModal';
@@ -25,6 +24,15 @@ import { LanguageSelector } from './components/LanguageSelector';
 import { StudioLockScreen } from './components/StudioLockScreen';
 import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
 import { getCachedAudio, saveToCache, generateCacheKey, clearAllAudioCache } from './lib/audioCache';
+import { normalizeBracketTags, insertTagAtCursor } from './lib/scriptTags';
+import {
+  WorkspaceLayout,
+  WorkspacePreset,
+  DEFAULT_WORKSPACE_LAYOUT,
+  loadActiveWorkspaceLayout,
+  saveActiveWorkspaceLayout,
+  clamp,
+} from './lib/workspaceLayout';
 import { 
   INTRO_STYLES, 
   CUSTOM_STYLE, 
@@ -286,9 +294,125 @@ const App: React.FC = () => {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('synergy_theme') as 'dark' | 'light') || 'dark';
   });
-  const [uiStyle, setUiStyle] = useState<'modern' | 'classic'>(() => {
-    return (localStorage.getItem('synergy_ui_style') as 'modern' | 'classic') || 'modern';
-  });
+  const [activeDirectorPreset, setActiveDirectorPreset] = useState<IntroStyle | null>(null);
+  const [activePodcastPreset, setActivePodcastPreset] = useState<IntroStyle | null>(null);
+  const [workspaceLayout, setWorkspaceLayout] = useState<WorkspaceLayout>(() => loadActiveWorkspaceLayout());
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => loadActiveWorkspaceLayout().sidebarWidth);
+  const [workspacePresets, setWorkspacePresets] = useState<WorkspacePreset[]>([]);
+  const [activeWorkspaceName, setActiveWorkspaceName] = useState<string>('مخصص');
+  const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
+  const [newWorkspaceName, setNewWorkspaceName] = useState('');
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
+  const latestSidebarWidthRef = useRef(sidebarWidth);
+  const isResizingSidebarRef = useRef(false);
+
+  const updateWorkspaceLayout = useCallback((partial: Partial<WorkspaceLayout>) => {
+    setWorkspaceLayout((prev) => {
+      const next = { ...prev, ...partial };
+      saveActiveWorkspaceLayout(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/workspaces')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.workspaces && Array.isArray(data.workspaces)) {
+          setWorkspacePresets(data.workspaces);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(e.target as Node)) {
+        setIsWorkspaceMenuOpen(false);
+      }
+    };
+    if (isWorkspaceMenuOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isWorkspaceMenuOpen]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isResizingSidebarRef.current) return;
+      const clamped = Math.round(clamp(e.clientX, 220, 480));
+      latestSidebarWidthRef.current = clamped;
+      setSidebarWidth(clamped);
+    };
+    const onUp = () => {
+      if (isResizingSidebarRef.current) {
+        isResizingSidebarRef.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        updateWorkspaceLayout({ sidebarWidth: latestSidebarWidthRef.current });
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [updateWorkspaceLayout]);
+
+  const handleApplyWorkspace = (layoutToApply: WorkspaceLayout, label: string) => {
+    const merged: WorkspaceLayout = {
+      ...DEFAULT_WORKSPACE_LAYOUT,
+      ...layoutToApply,
+    };
+    setWorkspaceLayout(merged);
+    saveActiveWorkspaceLayout(merged);
+    setSidebarWidth(merged.sidebarWidth);
+    latestSidebarWidthRef.current = merged.sidebarWidth;
+    if (merged.theme) setTheme(merged.theme);
+    setActiveWorkspaceName(label);
+    setIsWorkspaceMenuOpen(false);
+    setNotification(`📐 تم تفعيل مساحة العمل "${label}" بنجاح!`);
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleSaveWorkspacePreset = async () => {
+    const name = newWorkspaceName.trim();
+    if (!name) return;
+    const preset: WorkspacePreset = {
+      id: `ws_${Date.now()}`,
+      name,
+      layout: { ...workspaceLayout, sidebarWidth, theme },
+    };
+    setNewWorkspaceName('');
+    setActiveWorkspaceName(name);
+    setWorkspacePresets((prev) => [preset, ...prev]);
+    setIsWorkspaceMenuOpen(false);
+    setNotification(`💾 تم حفظ مساحة العمل "${name}" بنجاح!`);
+    setTimeout(() => setNotification(null), 3000);
+    try {
+      const res = await fetch('/api/workspaces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace: preset }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.workspaces)) setWorkspacePresets(data.workspaces);
+      }
+    } catch {
+      // keep optimistic local copy
+    }
+  };
+
+  const handleDeleteWorkspacePreset = async (id: string) => {
+    setWorkspacePresets((prev) => prev.filter((w) => w.id !== id));
+    try {
+      await fetch(`/api/workspaces/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // ignore
+    }
+  };
   const [isDramatizeConfirmOpen, setIsDramatizeConfirmOpen] = useState(false);
   const [isSpendHistoryOpen, setIsSpendHistoryOpen] = useState(false);
   const [isDeliveryGuideOpen, setIsDeliveryGuideOpen] = useState(false);
@@ -356,11 +480,6 @@ const App: React.FC = () => {
     }
   }, [theme]);
 
-  // Sync UI Style ('modern' | 'classic') to storage
-  useEffect(() => {
-    localStorage.setItem('synergy_ui_style', uiStyle);
-  }, [uiStyle]);
-
   const openConfig = (tab: 'VOICE' | 'SETTINGS' | 'EMOTION' | 'API' = 'SETTINGS') => {
     setConfigInitialTab(tab);
     setIsConfigOpen(true);
@@ -413,11 +532,28 @@ const App: React.FC = () => {
   // Update text and default voice when style changes
   const handleStyleChange = (style: IntroStyle) => {
     handleStop();
+    setError(null);
+    setDownloadData(null);
+
+    if (style.presetGroup === 'director' && style.directorData) {
+      setCurrentStyle(style);
+      setActiveDirectorPreset({ ...style });
+      setStudioMode('DIRECTOR_PROFILE');
+      return;
+    }
+
+    if (style.presetGroup === 'podcast' && style.podcastData) {
+      setCurrentStyle(style);
+      setActivePodcastPreset({ ...style });
+      setStudioMode('MULTI_SPEAKER');
+      return;
+    }
+
+    setStudioMode('SINGLE');
     setCurrentStyle(style);
     setText(style.templateText);
     setSelectedVoice(style.defaultVoice);
     setDramaticProfile(null);
-    setError(null);
     
     if (style.customVoiceSettings) {
       setVoiceSettings(style.customVoiceSettings);
@@ -430,8 +566,6 @@ const App: React.FC = () => {
     } else {
       setEmotionSettings(DEFAULT_EMOTION_SETTINGS);
     }
-
-    setDownloadData(null);
   };
 
   // Bidirectional Synchronization with Server / Cloud JSON Storage
@@ -485,6 +619,30 @@ const App: React.FC = () => {
   useEffect(() => {
     syncPresetsWithServer();
   }, [syncPresetsWithServer]);
+
+  const handleSaveStudioPreset = async (newPreset: IntroStyle) => {
+    const targetPreset: IntroStyle = {
+      ...newPreset,
+      id: newPreset.id || `preset_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      isCustom: true,
+    };
+    const updated = [targetPreset, ...customPresets.filter((p) => p.id !== targetPreset.id)];
+    setCustomPresets(updated);
+    localStorage.setItem('synergy_custom_presets', JSON.stringify(updated));
+    setNotification(`✓ تم حفظ "${targetPreset.name}" ومزامنته سحابياً بنجاح!`);
+    setTimeout(() => setNotification(null), 3500);
+
+    try {
+      await fetch('/api/presets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preset: targetPreset, mode: 'create' }),
+      });
+      setCloudSyncStatus('synced');
+    } catch (err) {
+      console.warn('Failed to persist studio preset to server:', err);
+    }
+  };
 
   const handleSavePreset = async (savedPreset: IntroStyle, mode: 'create' | 'update' = 'create') => {
     let targetPreset = savedPreset;
@@ -634,22 +792,15 @@ const App: React.FC = () => {
 
   const handleInsertTag = (tag: string) => {
     const textarea = textareaRef.current;
-    if (!textarea) {
-      setText((prev) => (prev ? `${prev} ${tag} ` : `${tag} `));
-      setDownloadData(null);
-      return;
-    }
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentText = text;
-    const newText = currentText.substring(0, start) + tag + ' ' + currentText.substring(end);
-    setText(newText);
+    const { nextText, cursorPos } = insertTagAtCursor(text, tag, textarea);
+    setText(nextText);
     setDownloadData(null);
-    setTimeout(() => {
-      textarea.focus();
-      const newPos = start + tag.length + 1;
-      textarea.setSelectionRange(newPos, newPos);
-    }, 10);
+    if (textarea) {
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(cursorPos, cursorPos);
+      }, 10);
+    }
   };
 
   const handleUpdateBudget = (newBudget: number) => {
@@ -1143,9 +1294,14 @@ const App: React.FC = () => {
       }
     }
 
+    const normalizedText = normalizeBracketTags(text);
+    if (normalizedText !== text) {
+      setText(normalizedText);
+    }
+
     // Always synthesize fresh audio for the exact text in the box
     await generateAndPlayAudio({
-      textToSpeak: text,
+      textToSpeak: normalizedText,
       voiceToUse: selectedVoice,
       allowPreloaded: false,
     });
@@ -1382,28 +1538,32 @@ const App: React.FC = () => {
         : 'bg-[#1e1e1e] text-[#f5f5f4]'
     }`}>
       {/* Modern Unified Studio Navbar */}
-      {uiStyle === 'modern' ? (
-        <header className={`flex-shrink-0 z-30 px-3 md:px-5 py-2 transition-colors border-b select-none backdrop-blur-md ${
+      <header className={`flex-shrink-0 z-30 px-3 md:px-5 py-2 transition-colors border-b select-none backdrop-blur-md ${
           theme === 'dark' 
             ? 'bg-[#0b1120]/95 border-slate-800 text-slate-100' 
             : 'bg-[#1e1e1e]/95 border-[#2e2e2e] text-[#f5f5f4] shadow-sm'
         }`}>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {/* Left: Brand & Studio Mode Tabs */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
+            {/* Left: Brand (Home Button) & Studio Mode Tabs */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleGoHome}
+                className="flex items-center gap-2 cursor-pointer hover:opacity-85 active:scale-95 transition-all text-right shrink-0"
+                title="العودة للرئيسية (المعلق الفردي)"
+              >
                 <img src="/logo.svg" alt="ZHR Synergy" className="w-7 h-7 object-contain drop-shadow" />
                 <div className="flex items-center gap-1.5">
-                  <span className="font-black text-sm md:text-base tracking-tight uppercase">ZHR SYNERGY</span>
-                  <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs">
+                  <span className="font-black text-sm md:text-base tracking-tight uppercase whitespace-nowrap">ZHR SYNERGY</span>
+                  <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs whitespace-nowrap">
                     CINEMA V.O
                   </span>
-                  <span className="text-[10px] font-mono text-yellow-400 font-black">v2.1.0</span>
+                  <span className="text-[10px] font-mono text-yellow-400 font-black">v2.2.0</span>
                 </div>
-              </div>
+              </button>
 
-              {/* Studio Modes Switcher Pills */}
-              <div className={`hidden lg:flex items-center gap-1 p-0.5 rounded-lg border ${
+              {/* Studio Modes Switcher Pills - Always visible & wraps cleanly on any panel size */}
+              <div className={`flex flex-wrap items-center gap-1 p-0.5 rounded-lg border ${
                 theme === 'dark' ? 'bg-slate-900/60 border-slate-800' : 'bg-[#262626] border-[#333333]'
               }`} dir="rtl">
                 <button
@@ -1517,6 +1677,99 @@ const App: React.FC = () => {
                 <span className="text-emerald-400 font-bold hidden sm:inline">🎯 {usageStats.requestCount} طلب</span>
               </div>
 
+              {/* Workspace Layout Presets Dropdown */}
+              <div className="relative" ref={workspaceMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsWorkspaceMenuOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                    isWorkspaceMenuOpen
+                      ? 'bg-amber-400 text-black border-amber-400'
+                      : theme === 'dark'
+                      ? 'bg-slate-800 border-amber-500/40 text-amber-300 hover:border-amber-400'
+                      : 'bg-[#262626] border-amber-500/40 text-yellow-400 hover:border-yellow-400'
+                  }`}
+                  title="حفظ واستدعاء توزيع البانل ومقاسات مربعات النص (Workspace)"
+                >
+                  <span>📐</span>
+                  <span>Workspace</span>
+                  <span className="text-[10px] opacity-80">▾</span>
+                </button>
+
+                {isWorkspaceMenuOpen && (
+                  <div
+                    dir="rtl"
+                    className={`absolute left-0 top-full mt-2 w-72 rounded-xl border-2 border-amber-400/60 shadow-2xl p-3 z-50 text-right ${
+                      theme === 'dark' ? 'bg-[#0f172a] text-white' : 'bg-[#1f1f1f] text-[#f5f5f4]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                      <span className="text-xs font-black text-amber-400">📐 مساحات العمل (Workspace)</span>
+                      <span className="text-[10px] text-gray-400 truncate max-w-[110px]">{activeWorkspaceName}</span>
+                    </div>
+
+                    {/* Save Current Layout as Preset */}
+                    <div className="flex gap-1.5 mb-2.5">
+                      <input
+                        type="text"
+                        value={newWorkspaceName}
+                        onChange={(e) => setNewWorkspaceName(e.target.value)}
+                        placeholder="اسم البريسيت (مثلاً: مونتاج)..."
+                        className="flex-1 min-w-0 px-2 py-1 text-xs rounded border-2 border-amber-400/55 focus:border-yellow-400 focus:outline-none bg-[#121212] text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveWorkspacePreset}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded cursor-pointer whitespace-nowrap"
+                      >
+                        💾 حفظ
+                      </button>
+                    </div>
+
+                    {/* Default Workspace */}
+                    <div className="space-y-1 max-h-48 overflow-y-auto">
+                      <button
+                        type="button"
+                        onClick={() => handleApplyWorkspace(DEFAULT_WORKSPACE_LAYOUT, 'الافتراضي')}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800/70 hover:bg-amber-400 hover:text-black transition-colors cursor-pointer"
+                      >
+                        <span>↩️ الوضع الافتراضي (Default)</span>
+                        <span className="text-[10px] opacity-70 font-mono">300px</span>
+                      </button>
+
+                      {workspacePresets.map((ws) => (
+                        <div
+                          key={ws.id}
+                          className="flex items-center justify-between gap-1 rounded-lg bg-slate-800/50 hover:bg-slate-700/70 px-2 py-1"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleApplyWorkspace(ws.layout, ws.name)}
+                            className="flex-1 text-right text-xs font-bold text-amber-300 hover:text-yellow-300 truncate cursor-pointer"
+                          >
+                            📐 {ws.name}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteWorkspacePreset(ws.id)}
+                            className="text-xs text-red-400 hover:text-red-300 px-1 cursor-pointer"
+                            title="حذف مساحة العمل"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      ))}
+
+                      {workspacePresets.length === 0 && (
+                        <div className="text-[10px] text-gray-400 text-center py-1.5">
+                          حرّك البانل أو مربعات النص ثم احفظها هنا للعودة إليها بضغطة زر
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Theme Toggle (Dark / Silk Graphite) */}
               <button
                 type="button"
@@ -1529,20 +1782,6 @@ const App: React.FC = () => {
                 title={theme === 'dark' ? 'التبديل إلى نمط جرافيت الحريري المات (Silk Graphite)' : 'التبديل إلى الوضع الداكن (Obsidian Dark)'}
               >
                 <span>{theme === 'dark' ? '☕ جرافيت مات' : '🌙 داكن كحلي'}</span>
-              </button>
-
-              {/* UI Style Toggle (Modern / Classic) */}
-              <button
-                type="button"
-                onClick={() => setUiStyle(uiStyle === 'modern' ? 'classic' : 'modern')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
-                  uiStyle === 'modern'
-                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 hover:bg-amber-500/20'
-                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
-                }`}
-                title="التبديل بين النمط الكلاسيكي والنمط السينمائي الجديد"
-              >
-                <span>{uiStyle === 'modern' ? '🏛️ كلاسيك' : '✨ حديث'}</span>
               </button>
 
               {/* Quick Action Icons */}
@@ -1593,26 +1832,6 @@ const App: React.FC = () => {
             </div>
           </div>
         </header>
-      ) : (
-        /* Classic Bauhaus Top Bar */
-        <CostQuotaWidget
-          stats={usageStats}
-          onSwitchMode={(newMode) => {
-            setUsageStats((prev) => {
-              const next = { ...prev, mode: newMode };
-              localStorage.setItem('synergy_usage_stats', JSON.stringify(next));
-              return next;
-            });
-          }}
-          onUpdateBudget={handleUpdateBudget}
-          isPlatformKeyActive={isPlatformKeyActive || (useCustomApiKey && !!customApiKey)}
-          apiConnected={apiHealth === 'CONNECTED'}
-          isSpendCap={!!apiHealthDetail?.isSpendCap}
-          onOpenApiConfig={() => openConfig('API')}
-          onOpenHistory={() => setIsSpendHistoryOpen(true)}
-          onResetStats={handleResetUsageStats}
-        />
-      )}
 
       {/* Spending Cap Warning Banner */}
       {apiHealth === 'DISCONNECTED' && apiHealthDetail?.isSpendCap && (
@@ -1668,14 +1887,15 @@ const App: React.FC = () => {
           }
         `}</style>
         
-        {/* Sidebar - Style Selector */}
-        <div className={`w-full md:w-1/4 md:min-w-[320px] lg:min-w-[340px] h-[180px] md:h-full flex-shrink-0 z-10 flex flex-col transition-colors duration-200 ${
-          uiStyle === 'modern'
-            ? theme === 'dark'
-              ? 'bg-[#0f172a] border-b md:border-b-0 md:border-r border-slate-800'
-              : 'bg-[#1a1a1a] border-b md:border-b-0 md:border-r border-[#2a2a2a]'
-            : 'border-b-4 md:border-b-0 md:border-r-4 border-bauhaus-black bg-[#1e1e1e]'
-        }`}>
+        {/* Sidebar - Style Selector (Draggable Width) */}
+        <div
+          style={{ ['--sb-w' as any]: `${sidebarWidth}px` }}
+          className={`w-full md:w-[var(--sb-w)] h-[230px] md:h-full flex-shrink-0 z-10 flex flex-col transition-colors duration-200 ${
+            theme === 'dark'
+              ? 'bg-[#0f172a] border-b md:border-b-0 border-slate-800'
+              : 'bg-[#1a1a1a] border-b md:border-b-0 border-[#2a2a2a]'
+          }`}
+        >
           <div className="flex-1 min-h-0 relative">
             <StyleSelector 
               selectedStyle={currentStyle} 
@@ -1696,25 +1916,32 @@ const App: React.FC = () => {
               onExportSingle={handleExportSinglePreset}
               cloudSyncStatus={cloudSyncStatus}
               onSyncPresets={syncPresetsWithServer}
-              uiStyle={uiStyle}
               theme={theme}
             />
           </div>
           <Footer className="hidden md:flex" />
         </div>
 
+        {/* Draggable Sidebar Vertical Splitter */}
+        <div
+          onMouseDown={() => {
+            isResizingSidebarRef.current = true;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+          }}
+          title="اسحب لتغيير عرض قائمة البريسيتات"
+          className="hidden md:flex w-1.5 flex-shrink-0 cursor-col-resize items-center justify-center bg-slate-800/80 hover:bg-amber-400 transition-colors z-20 group"
+        >
+          <div className="w-0.5 h-10 bg-amber-400/50 group-hover:bg-black rounded-full" />
+        </div>
+
       {/* Main Content Area */}
       <div className={`flex-1 flex flex-col h-full relative min-w-0 overflow-hidden transition-colors duration-200 ${
-        uiStyle === 'modern'
-          ? theme === 'dark'
-            ? 'bg-[#0b1120]'
-            : 'bg-[#1e1e1e]'
-          : 'bg-[#1e1e1e]'
+        theme === 'dark' ? 'bg-[#0b1120]' : 'bg-[#1e1e1e]'
       }`}>
         
         {/* Workspace Subbar / Header */}
-        {uiStyle === 'modern' ? (
-          <div className={`flex-shrink-0 px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 text-xs z-10 transition-colors select-none ${
+        <div className={`flex-shrink-0 px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 text-xs z-10 transition-colors select-none ${
             theme === 'dark' ? 'bg-[#0f172a] border-slate-800 text-slate-300' : 'bg-[#222222] border-[#2e2e2e] text-[#f5f5f4]'
           }`}>
             <div className="flex items-center gap-2.5">
@@ -1751,271 +1978,6 @@ const App: React.FC = () => {
               </span>
             </div>
           </div>
-        ) : (
-          <>
-            {/* Classic Bauhaus Header / Title Area */}
-            <div className={`flex-shrink-0 border-b-4 border-bauhaus-black p-3 md:p-6 flex justify-between items-start z-10 transition-colors ${
-              theme === 'dark' ? 'bg-[#0f0f0f] text-white' : 'bg-[#222222] text-[#f5f5f4]'
-            }`}>
-              <div>
-                <div className="flex items-center gap-2.5 mb-1">
-                  <img src="/logo.svg" alt="ZHR Synergy V.O" className="w-8 h-8 md:w-9 md:h-9 object-contain drop-shadow" />
-                  <h1 className="text-xl md:text-3xl lg:text-4xl font-black uppercase tracking-tighter">
-                    Gemini Speech Studio <span className={`text-xs font-bold ${theme === 'dark' ? 'text-gray-400' : 'opacity-60'}`}>استوديو تحويل النص إلى كلام</span>
-                  </h1>
-                  <span className="text-[10px] font-bold bg-bauhaus-yellow text-black px-2 py-0.5 rounded-sm border border-black">
-                    Google AI TTS
-                  </span>
-                </div>
-                
-                <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                  {/* Model Selector Dropdown */}
-                  <div className={`flex items-center gap-1.5 border-2 border-bauhaus-black px-2.5 py-1 text-xs font-bold shadow-sm ${
-                    theme === 'dark' ? 'bg-[#181818] text-white' : 'bg-[#262626] text-[#f5f5f4]'
-                  }`}>
-                    <span className="text-[10px] text-yellow-500 font-extrabold uppercase">النموذج:</span>
-                    <select
-                      value={selectedModel}
-                      onChange={(e) => setSelectedModel(e.target.value)}
-                      className={`bg-transparent font-black text-xs focus:outline-none cursor-pointer ${
-                        theme === 'dark' ? 'text-white' : 'text-[#f5f5f4]'
-                      }`}
-                    >
-                      <option value="gemini-3.8-flash-lite-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 3.8 Flash-Lite TTS (الأوفر والأسرع ⚡ الافتراضي)</option>
-                      <option value="gemini-3.8-flash-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 3.8 Flash TTS (استوديو عالي الدقة 🎙️)</option>
-                      <option value="gemini-2.5-flash-preview-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 2.5 Flash TTS (الجيل 2.5 المتوازن ⚙️)</option>
-                      <option value="gemini-2.5-pro-preview-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 2.5 Pro TTS (تعبير سينمائي ملحمي 🎬)</option>
-                    </select>
-                  </div>
-
-                  <span className={`px-2 py-0.5 text-[10px] md:text-xs font-bold uppercase text-white ${getColorClass(currentStyle.color, true)}`}>
-                    {isCustomMode ? 'Custom Style / مخصص' : 'Current Style / النمط'}
-                  </span>
-                  <span className="font-bold uppercase tracking-wider text-xs md:text-sm">{currentStyle.name}</span>
-                  
-                  {/* API Status Button with Live Green/Red Lamp */}
-                  <button 
-                    onClick={() => openConfig('API')}
-                    className={`flex items-center gap-2 px-2.5 py-1 border-2 border-bauhaus-black text-white text-[10px] md:text-xs font-bold uppercase transition-all shadow-sm hover:brightness-110 active:translate-y-0.5 cursor-pointer ${
-                      apiHealth === 'CONNECTED' 
-                        ? 'bg-[#0f2e1b] border-emerald-500' 
-                        : apiHealth === 'DISCONNECTED'
-                          ? 'bg-[#2e0f14] border-red-500'
-                          : 'bg-bauhaus-black'
-                    }`}
-                  >
-                    <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                      {apiHealth === 'CONNECTED' ? (
-                        <>
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-                        </>
-                      ) : apiHealth === 'DISCONNECTED' ? (
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
-                      ) : (
-                        <span className="animate-pulse relative inline-flex rounded-full h-2 w-2 bg-yellow-400"></span>
-                      )}
-                    </span>
-                    <span className="tracking-wide">
-                      {apiHealth === 'CONNECTED' 
-                        ? (useCustomApiKey && customApiKey ? 'API: CUSTOM (🟢 متصل)' : 'API: CONNECTED (🟢 متصل)')
-                        : apiHealth === 'DISCONNECTED'
-                          ? (apiHealthDetail?.isSpendCap 
-                              ? 'API: 429 سقف الصرف مكتمل (اضغط لرفعه ↗)'
-                              : 'API: 429 مفصول (🔴 اربط مفتاح)')
-                          : 'API: جاري الفحص (🟡)'
-                      }
-                    </span>
-                  </button>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleGoHome}
-                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
-                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-[#262626] text-[#f5f5f4] hover:bg-yellow-400 hover:text-black'
-                      }`}
-                    >
-                      <span>🏠</span>
-                      <span>الرئيسية</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleClearCacheAndRefresh}
-                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
-                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-[#262626] text-[#f5f5f4] hover:bg-yellow-400 hover:text-black'
-                      }`}
-                    >
-                      <span>🔄</span>
-                      <span>تحديث وكاش</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleResetAllDefaults}
-                      className={`flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-sm active:translate-y-0.5 cursor-pointer ${
-                        theme === 'dark' ? 'bg-[#181818] text-white hover:bg-yellow-400 hover:text-black' : 'bg-[#262626] text-[#f5f5f4] hover:bg-yellow-400 hover:text-black'
-                      }`}
-                    >
-                      <span>⏮️</span>
-                      <span>استعادة الضبط</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openConfig('SETTINGS')}
-                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                    >
-                      <span>⚙️</span>
-                      <span>Configuration</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsAIStudioExportOpen(true)}
-                      className="flex items-center gap-1.5 px-3 py-1 border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                    >
-                      <span>📦</span>
-                      <span>AI Studio</span>
-                    </button>
-
-                    {/* Mode Switches in Classic Header */}
-                    <button
-                      type="button"
-                      onClick={() => setUiStyle('modern')}
-                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                      title="التحويل إلى النمط السينمائي الحديث"
-                    >
-                      <span>✨</span>
-                      <span>النمط الحديث</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                      className="flex items-center gap-1 px-2.5 py-1 border-2 border-bauhaus-black bg-slate-900 text-white hover:bg-slate-800 text-[10px] md:text-xs font-black uppercase transition-all shadow-hard-sm active:translate-y-0.5 cursor-pointer"
-                      title={theme === 'dark' ? 'التبديل إلى نمط جرافيت الحريري المات (Silk Graphite)' : 'التبديل إلى الوضع الداكن (Obsidian Dark)'}
-                    >
-                      <span>{theme === 'dark' ? '☕ جرافيت مات' : '🌙 داكن كحلي'}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-end gap-1.5">
-                {/* Main Workspace Prominent Cost & Usage Meter */}
-                <div 
-                  className="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[#12161f] text-white border-2 border-bauhaus-black shadow-hard-sm"
-                  dir="rtl"
-                >
-                  <div 
-                    onClick={() => setIsSpendHistoryOpen(true)}
-                    className="flex items-center gap-1.5 px-2 py-0.5 bg-black/60 border border-amber-500/40 rounded cursor-pointer hover:bg-black/90 transition-colors"
-                  >
-                    <span className="text-amber-400 font-black text-xs">💰 المصروف:</span>
-                    <span className="font-mono font-black text-xs text-amber-300">
-                      ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)}
-                    </span>
-                    <span className="text-gray-400 text-[10px] font-mono">
-                      / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
-                    </span>
-                  </div>
-
-                  <div 
-                    onClick={() => setIsSpendHistoryOpen(true)}
-                    className="flex items-center gap-2 text-xs font-mono cursor-pointer hover:opacity-90"
-                  >
-                    <span className="text-gray-200 text-xs font-bold font-mono">
-                      🎯 {usageStats.requestCount} طلب
-                    </span>
-                    <span className="text-gray-600">|</span>
-                    <span className="text-emerald-400 text-xs font-bold font-mono">
-                      🪙 {usageStats.totalTokens.toLocaleString()} توكن
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1 mr-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsSpendHistoryOpen(true)}
-                      className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[10px] rounded cursor-pointer transition-all shadow-xs"
-                    >
-                      ✏️ ضبط
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetUsageStats}
-                      className="px-2 py-0.5 bg-gray-700 hover:bg-red-600 text-white border border-gray-500 font-bold text-[10px] rounded cursor-pointer transition-all"
-                    >
-                      🔄 تصفير
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Studio Mode Selector (Classic Bauhaus) */}
-            <div className={`flex border-b-4 border-bauhaus-black flex-shrink-0 z-10 ${theme === 'dark' ? 'bg-[#0e0e0e]' : 'bg-[#1a1a1a]'}`} dir="rtl">
-              <button
-                onClick={() => setStudioMode('SINGLE')}
-                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-                  studioMode === 'SINGLE'
-                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : theme === 'dark'
-                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
-                    : 'bg-[#242424] text-[#f5f5f4] hover:bg-[#2e2e2e] hover:text-yellow-400'
-                }`}
-              >
-                <span>🎙️</span>
-                <span>المعلق الفردي السينمائي</span>
-              </button>
-
-              <button
-                onClick={() => setStudioMode('MULTI_SPEAKER')}
-                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-                  studioMode === 'MULTI_SPEAKER'
-                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : theme === 'dark'
-                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
-                    : 'bg-[#242424] text-[#f5f5f4] hover:bg-[#2e2e2e] hover:text-yellow-400'
-                }`}
-              >
-                <span>👥</span>
-                <span>بودكاست وحوار ثنائي</span>
-              </button>
-
-              <button
-                onClick={() => setStudioMode('DIRECTOR_PROFILE')}
-                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all border-l-2 border-bauhaus-black flex items-center justify-center gap-1.5 cursor-pointer ${
-                  studioMode === 'DIRECTOR_PROFILE'
-                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : theme === 'dark'
-                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
-                    : 'bg-[#242424] text-[#f5f5f4] hover:bg-[#2e2e2e] hover:text-yellow-400'
-                }`}
-              >
-                <span>🎬</span>
-                <span>بروفايل المشهد والمخرج</span>
-              </button>
-
-              <button
-                onClick={() => setStudioMode('DOCUMENTATION')}
-                className={`flex-1 py-2.5 px-3 md:px-4 font-black text-xs md:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  studioMode === 'DOCUMENTATION'
-                    ? 'bg-bauhaus-yellow text-bauhaus-black border-b-4 border-b-bauhaus-black shadow-inner font-black'
-                    : theme === 'dark'
-                    ? 'bg-[#141414] text-gray-200 hover:bg-[#1f1f1f] hover:text-yellow-400'
-                    : 'bg-[#242424] text-[#f5f5f4] hover:bg-[#2e2e2e] hover:text-yellow-400'
-                }`}
-              >
-                <span>📖</span>
-                <span>دليل ومرجع Gemini</span>
-              </button>
-            </div>
-          </>
-        )}
 
         {/* Notification Banner */}
         {notification && (
@@ -2034,49 +1996,49 @@ const App: React.FC = () => {
         )}
 
         {studioMode === 'MULTI_SPEAKER' ? (
-          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} uiStyle={uiStyle} />
+          <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
+            <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activePodcastPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
           </div>
         ) : studioMode === 'DIRECTOR_PROFILE' ? (
-          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} uiStyle={uiStyle} />
+          <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
+            <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activeDirectorPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
           </div>
         ) : studioMode === 'DOCUMENTATION' ? (
-          <div className={`flex-1 relative overflow-y-auto ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <DocumentationView theme={theme} uiStyle={uiStyle} />
+          <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
+            <DocumentationView theme={theme} uiStyle="modern" />
           </div>
         ) : (
           <>
             {/* Text Input & Dramatic Control Area */}
-            <div className={`flex-1 p-3 md:p-6 relative flex flex-col min-h-0 overflow-y-auto transition-colors ${
-              uiStyle === 'modern' ? (theme === 'dark' ? 'bg-[#0b1120]' : 'bg-[#1e1e1e]') : 'bg-[#1e1e1e]'
+            <div className={`flex-1 min-w-0 w-full p-3 md:p-6 relative flex flex-col min-h-0 overflow-y-auto overflow-x-hidden transition-colors ${
+              theme === 'dark' ? 'bg-[#0b1120]' : 'bg-[#1e1e1e]'
             }`}>
-              <div className="flex flex-col h-full">
+              <div className="flex flex-col h-full min-w-0 w-full">
             
-            {/* Top Toolbar - DRAMATIZE Yellow/Black Style on all boxes */}
-            <div className="flex flex-col md:flex-row justify-between md:items-center gap-x-3 gap-y-2 mb-2 md:mb-3 flex-shrink-0 z-30 relative select-none">
+            {/* Top Toolbar - DRAMATIZE Yellow/Black Style on all boxes (Wraps cleanly at any width) */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2 md:mb-3 flex-shrink-0 z-30 relative select-none w-full min-w-0">
               
               {/* Box 1: Prompt Preview Bar - DRAMATIZE Style */}
               <button
                  onClick={() => setIsPromptOpen(true)}
-                 className="flex-1 min-w-0 text-left px-3 py-2 md:px-4 md:py-2.5 border-3 md:border-4 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black shadow-hard hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none transition-all group flex items-center gap-2 cursor-pointer w-full md:w-auto"
+                 className="flex-1 min-w-[220px] basis-[260px] max-w-full text-left px-3 py-2 md:px-4 md:py-2.5 border-3 md:border-4 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black shadow-hard hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#1A1A1A] active:translate-y-0 active:shadow-none transition-all group flex items-center gap-2 cursor-pointer overflow-hidden"
                  title="System Instructions Preview — معاينة وتعديل تعليمات وتوجيهات النظام المعتمدة"
               >
-                 <span className="text-[10px] md:text-xs font-black uppercase text-white bg-bauhaus-black px-2 py-0.5 rounded-xs flex-shrink-0 tracking-wider">
+                 <span className="text-[10px] md:text-xs font-black uppercase text-white bg-bauhaus-black px-2 py-0.5 rounded-xs flex-shrink-0 tracking-wider whitespace-nowrap">
                     {isCustomMode ? 'تعديل / CONFIGURE' : 'SYSTEM INSTRUCTIONS'}
                  </span>
-                 <span className="font-mono text-xs md:text-sm font-black text-bauhaus-black truncate flex-1">
+                 <span className="font-mono text-xs md:text-sm font-black text-bauhaus-black truncate flex-1 min-w-0">
                    {promptPreview}...
                  </span>
               </button>
 
-              <div className="flex flex-wrap items-center gap-2 flex-shrink-0 self-end md:self-auto ml-auto md:ml-0">
+              <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
                 {/* Box 2: Interactive Language Dropdown - DRAMATIZE Style */}
                 <LanguageSelector 
                   selectedLanguageCode={selectedLanguageCode} 
                   onSelectLanguage={handleSelectLanguage}
                   theme={theme}
-                  uiStyle={uiStyle}
+                  uiStyle="modern"
                 />
               
                 {/* Box 3: Quick Tashkeel Button & Undo - DRAMATIZE Style */}
@@ -2407,95 +2369,18 @@ const App: React.FC = () => {
               onInsertTag={handleInsertTag} 
               disabled={isGenerating || isDramatizing}
               onOpenGuide={() => setIsDeliveryGuideOpen(true)}
-              uiStyle={uiStyle}
+              uiStyle="modern"
               theme={theme}
             />
 
-            {/* Prominent Live Script Cost & Stats Banner (Classic Mode Only) */}
-            {uiStyle === 'classic' && (
-              <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-2 border-bauhaus-black mb-2 text-xs font-bold shadow-sm ${
-                theme === 'dark' ? 'bg-[#141414] border-yellow-400 text-white' : 'bg-[#222222] border-yellow-400 text-[#f5f5f4]'
-              }`} dir="rtl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base">📊</span>
-                  <span className={`font-black ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-400'}`}>عداد الاستهلاك المالي التقديري (الصفحة الأولى):</span>
-                  <span className={`font-mono font-black px-2 py-0.5 border border-black shadow-xs ${
-                    theme === 'dark' ? 'bg-black text-yellow-300' : 'bg-black text-yellow-300'
-                  }`}>
-                    💰 المصروف: ${usageStats.totalCostUSD >= 1 ? usageStats.totalCostUSD.toFixed(2) : usageStats.totalCostUSD.toFixed(4)} / ${(usageStats.budgetUSD || 4.0).toFixed(2)}
-                  </span>
-                  <span className={`font-mono px-1.5 py-0.5 border ${
-                    theme === 'dark' ? 'bg-black text-gray-200 border-gray-700' : 'bg-black text-[#f5f5f4] border-gray-700'
-                  }`}>
-                    🎯 {usageStats.requestCount} طلب صوتي
-                  </span>
-                  <span className={`font-mono px-1.5 py-0.5 border ${
-                    theme === 'dark' ? 'bg-black text-gray-200 border-gray-700' : 'bg-black text-[#f5f5f4] border-gray-700'
-                  }`}>
-                    ⏱️ {usageStats.totalSeconds.toFixed(1)} ثانية
-                  </span>
-                  <span className={`font-mono px-1.5 py-0.5 border ${
-                    theme === 'dark' ? 'bg-black text-yellow-400 border-gray-700' : 'bg-black text-yellow-400 border-gray-700'
-                  }`}>
-                    🪙 {usageStats.totalTokens.toLocaleString()} توكن
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsSpendHistoryOpen(true)}
-                    className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-black text-[11px] rounded cursor-pointer transition-all shadow-xs"
-                    title="تعديل رقم المصروف بالدولار أو سقف الميزانية"
-                  >
-                    ✏️ ضبط الاستهلاك
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResetUsageStats}
-                    className="px-2 py-0.5 bg-[#262626] hover:bg-yellow-400 hover:text-black text-[#f5f5f4] border border-[#383838] font-bold text-[11px] rounded cursor-pointer transition-all"
-                    title="تصفير العداد لبدء دورة جديدة"
-                  >
-                    🔄 تصفير
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsSpendHistoryOpen(true)}
-                    className="px-2 py-0.5 bg-bauhaus-yellow hover:bg-yellow-400 text-black border border-black font-bold text-[11px] rounded cursor-pointer transition-all shadow-xs"
-                    title="عرض سجل الطلبات وتصدير CSV أو JSON"
-                  >
-                    📜 السجل والتصدير
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openConfig('SETTINGS')}
-                    className="px-2.5 py-0.5 bg-bauhaus-black text-white hover:bg-yellow-400 hover:text-black border border-black font-black text-[11px] uppercase transition-all shadow-xs cursor-pointer flex items-center gap-1"
-                    title="فتح نافذة الإعدادات والتحكم (Configuration System)"
-                  >
-                    <span>⚙️</span>
-                    <span>Configuration</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Script Textarea Editor */}
-            <div className={`relative flex-1 min-h-[140px] transition-all mb-2 flex flex-col ${
-              uiStyle === 'modern'
-                ? theme === 'dark'
-                  ? 'bg-[#0f172a] border border-slate-800 rounded-2xl shadow-xl overflow-hidden'
-                  : 'bg-[#262626] border border-[#3a3a3a] rounded-2xl shadow-xl overflow-hidden'
-                : theme === 'dark'
-                ? 'shadow-hard bg-[#141414] border-4 border-bauhaus-black text-white'
-                : 'shadow-hard bg-[#262626] border-4 border-bauhaus-black text-[#f5f5f4]'
+            <div className={`relative flex-1 min-h-[140px] transition-all mb-2 flex flex-col rounded-2xl shadow-xl overflow-hidden border-2 border-amber-400/55 hover:border-yellow-400 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/35 ${
+              theme === 'dark' ? 'bg-[#0f172a]' : 'bg-[#262626]'
             }`}>
               <div className={`flex justify-between items-center px-4 py-2 text-[10px] font-bold uppercase ${
-                uiStyle === 'modern'
-                  ? theme === 'dark'
-                    ? 'border-b border-slate-800 bg-slate-900/60 text-slate-400'
-                    : 'border-b border-[#333333] bg-[#202020] text-[#a8a29e]'
-                  : theme === 'dark'
-                  ? 'border-b-2 border-bauhaus-black bg-[#1c1c1c] text-yellow-400'
-                  : 'border-b-2 border-bauhaus-black bg-[#202020] text-yellow-400'
+                theme === 'dark'
+                  ? 'border-b border-slate-800 bg-slate-900/60 text-slate-400'
+                  : 'border-b border-[#333333] bg-[#202020] text-[#a8a29e]'
               }`}>
                 <span>Original Voice-Over Script / نص التعليق الصوتي الأصلي</span>
                 <span>{isArabic ? 'اللغة العربية (RTL)' : 'LTR'}</span>
@@ -2513,23 +2398,21 @@ const App: React.FC = () => {
                   setText(e.target.value);
                   setDownloadData(null);
                 }}
+                onBlur={() => {
+                  const normalized = normalizeBracketTags(text);
+                  if (normalized !== text) setText(normalized);
+                }}
                 placeholder="اكتب أو الصق نص التعليق الصوتي هنا..."
               />
               <div className={`flex justify-between items-center px-4 py-2 text-[10px] md:text-xs font-bold ${
-                uiStyle === 'modern'
-                  ? theme === 'dark'
-                    ? 'bg-slate-900/60 border-t border-slate-800 text-slate-400'
-                    : 'bg-[#202020] border-t border-[#333333] text-[#a8a29e]'
-                  : 'bg-[#202020] border-t-2 border-bauhaus-black text-[#a8a29e]'
+                theme === 'dark'
+                  ? 'bg-slate-900/60 border-t border-slate-800 text-slate-400'
+                  : 'bg-[#202020] border-t border-[#333333] text-[#a8a29e]'
               }`}>
                 <span className={theme === 'dark' ? 'text-slate-400' : 'text-[#a8a29e]'}>
                   {isArabic ? 'سيتم نطق هذا النص بالكامل 100% دون تغيير أي كلمة' : 'Script will be spoken 100% verbatim'}
                 </span>
-                <span className={
-                  uiStyle === 'modern'
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded font-mono'
-                    : 'bg-bauhaus-black text-yellow-400 px-2 py-0.5 border border-yellow-400'
-                }>
+                <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded font-mono">
                   {text.length} CHARS
                 </span>
               </div>
@@ -2563,32 +2446,24 @@ const App: React.FC = () => {
         </div>
 
         {/* Action Bar & Master Audio Controls */}
-        <div className={`flex-shrink-0 z-20 transition-colors select-none ${
-          uiStyle === 'modern'
-            ? theme === 'dark'
-              ? 'border-t border-slate-800 bg-[#0f172a]/95 backdrop-blur-md p-3 md:p-4 text-slate-200'
-              : 'border-t border-[#2e2e2e] bg-[#1e1e1e]/95 backdrop-blur-md p-3 md:p-4 text-[#f5f5f4] shadow-lg'
-            : 'border-t-4 border-bauhaus-black bg-[#1e1e1e] p-3 md:p-6 text-[#f5f5f4]'
+        <div className={`flex-shrink-0 z-20 transition-colors select-none backdrop-blur-md p-3 md:p-4 ${
+          theme === 'dark'
+            ? 'border-t border-slate-800 bg-[#0f172a]/95 text-slate-200'
+            : 'border-t border-[#2e2e2e] bg-[#1e1e1e]/95 text-[#f5f5f4] shadow-lg'
         }`}>
           
           {/* A/B Audio Comparison Bar */}
           {previousAudio && (
             <div 
-              className={`w-full mb-3 p-2 md:p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none ${
-                uiStyle === 'modern'
-                  ? theme === 'dark'
-                    ? 'bg-slate-900/90 border border-amber-500/30 rounded-xl'
-                    : 'bg-[#262626] border border-amber-500/40 rounded-xl'
-                  : 'bg-[#262626] border-2 border-bauhaus-black text-[#f5f5f4] shadow-xs'
+              className={`w-full mb-3 p-2 md:p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold select-none rounded-xl border ${
+                theme === 'dark'
+                  ? 'bg-slate-900/90 border-amber-500/30'
+                  : 'bg-[#262626] border-amber-500/40'
               }`}
               dir="rtl"
             >
               <div className="flex items-center gap-2">
-                <span className={
-                  uiStyle === 'modern'
-                    ? 'px-2 py-0.5 bg-amber-400 text-slate-950 font-black text-[10px] rounded'
-                    : 'px-2 py-0.5 bg-bauhaus-black text-bauhaus-yellow font-mono text-[10px] uppercase border border-black rounded-xs'
-                }>
+                <span className="px-2 py-0.5 bg-amber-400 text-slate-950 font-black text-[10px] rounded">
                   🔀 مقارنة A / B
                 </span>
                 <span className="text-[11px]">
@@ -2599,14 +2474,10 @@ const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchAudioSlot('A')}
-                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    uiStyle === 'modern'
-                      ? activeAudioSlot === 'A'
-                        ? 'bg-blue-600 text-white rounded-lg shadow-sm'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg'
-                      : activeAudioSlot === 'A'
-                        ? 'bg-bauhaus-blue text-white shadow-hard-sm -translate-y-0.5 border-2 border-bauhaus-black'
-                        : 'bg-[#262626] hover:bg-[#333333] text-[#f5f5f4] border-2 border-bauhaus-black'
+                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 rounded-lg ${
+                    activeAudioSlot === 'A'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                   }`}
                   title="استماع وتحديد النسخة الحالية A"
                 >
@@ -2617,14 +2488,10 @@ const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchAudioSlot('B')}
-                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                    uiStyle === 'modern'
-                      ? activeAudioSlot === 'B'
-                        ? 'bg-rose-600 text-white rounded-lg shadow-sm'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg'
-                      : activeAudioSlot === 'B'
-                        ? 'bg-bauhaus-red text-white shadow-hard-sm -translate-y-0.5 border-2 border-bauhaus-black'
-                        : 'bg-[#262626] hover:bg-[#333333] text-[#f5f5f4] border-2 border-bauhaus-black'
+                  className={`px-3 py-1 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 rounded-lg ${
+                    activeAudioSlot === 'B'
+                      ? 'bg-rose-600 text-white shadow-sm'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                   }`}
                   title="استماع وتحديد النسخة السابقة B"
                 >
@@ -2639,13 +2506,9 @@ const App: React.FC = () => {
           {isPlaying && (
             <div className="w-full mb-3 flex items-center gap-3">
               <span className="text-[10px] font-mono font-bold text-gray-400">PLAYING</span>
-              <div className={`flex-1 h-2 relative overflow-hidden ${
-                uiStyle === 'modern' ? 'bg-slate-800 rounded-full' : 'bg-gray-100 border-2 border-bauhaus-black'
-              }`}>
+              <div className="flex-1 h-2 relative overflow-hidden bg-slate-800 rounded-full">
                 <div 
-                  className={`h-full transition-all duration-100 ${
-                    uiStyle === 'modern' ? 'bg-amber-400 rounded-full' : 'bg-bauhaus-red'
-                  }`}
+                  className="h-full transition-all duration-100 bg-amber-400 rounded-full"
                   style={{ width: `${playbackProgress}%` }}
                 />
               </div>
@@ -2655,117 +2518,60 @@ const App: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-between relative gap-2">
+          <div className="flex flex-wrap items-center justify-between relative gap-2.5">
             
             {/* Left: Dual Download Audio Buttons */}
-            <div className="flex-1 flex flex-wrap items-center justify-start min-w-0 gap-2 pr-2">
-              {uiStyle === 'modern' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    disabled={!downloadData}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    title="تحميل الملف الصوتي الأصلي فائق الجودة بصيغة WAV Master"
-                  >
-                    <span>📥</span>
-                    <span>WAV | Master</span>
-                  </button>
+            <div className="flex-1 flex flex-wrap items-center justify-start min-w-[200px] gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!downloadData}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="تحميل الملف الصوتي الأصلي فائق الجودة بصيغة WAV Master"
+              >
+                <span>📥</span>
+                <span>WAV | Master</span>
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={handleDownloadMp3}
-                    disabled={!downloadData || isConvertingMp3}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
-                      theme === 'dark' 
-                        ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700' 
-                        : 'bg-[#262626] border-[#3a3a3a] text-[#f5f5f4] hover:bg-[#333333]'
-                    }`}
-                    title="تحميل نسخة مضغوطة MP3"
-                  >
-                    <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
-                    <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
-                  </button>
+              <button
+                type="button"
+                onClick={handleDownloadMp3}
+                disabled={!downloadData || isConvertingMp3}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                  theme === 'dark' 
+                    ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700' 
+                    : 'bg-[#262626] border-[#3a3a3a] text-[#f5f5f4] hover:bg-[#333333]'
+                }`}
+                title="تحميل نسخة مضغوطة MP3"
+              >
+                <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
+                <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleExportSrt('srt')}
-                    disabled={!downloadData || isTranscribingSrt}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-purple-600/40 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    title="توليد وتصدير ملف ترجمة متزامن بالمللي ثانية (.srt)"
-                  >
-                    <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
-                    <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
-                  </button>
+              <button
+                type="button"
+                onClick={() => handleExportSrt('srt')}
+                disabled={!downloadData || isTranscribingSrt}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-purple-600/40 bg-purple-900/30 hover:bg-purple-900/50 text-purple-300 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="توليد وتصدير ملف ترجمة متزامن بالمللي ثانية (.srt)"
+              >
+                <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
+                <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleExportSrt('json')}
-                    disabled={!downloadData || isTranscribingSrt}
-                    className={`hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
-                      theme === 'dark'
-                        ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
-                        : 'bg-[#262626] border-[#3a3a3a] text-[#f5f5f4] hover:bg-[#333333]'
-                    }`}
-                    title="تصدير توقيت كل كلمة بدقة بالغة (.json) لمشاريع Remotion"
-                  >
-                    <span>⚡ Word JSON</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <BauhausButton 
-                    onClick={handleDownload}
-                    disabled={!downloadData}
-                    variant="primary"
-                    icon={<DownloadIcon className="w-4 h-4 md:w-5 md:h-5" />}
-                    className="text-xs p-2 md:p-3 whitespace-nowrap focus:outline-none focus:ring-4 focus:ring-bauhaus-black"
-                  >
-                    <span>WAV | Master</span>
-                  </BauhausButton>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadMp3}
-                    disabled={!downloadData || isConvertingMp3}
-                    className={`
-                      flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                      ${isConvertingMp3 ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black active:translate-y-0.5'}
-                      disabled:opacity-50 disabled:cursor-not-allowed
-                    `}
-                  >
-                    <span>{isConvertingMp3 ? '⏳' : '📥'}</span>
-                    <span>{isConvertingMp3 ? 'جارِ التحويل...' : 'MP3 | خفيف'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleExportSrt('srt')}
-                    disabled={!downloadData || isTranscribingSrt}
-                    className={`
-                      flex items-center gap-1.5 px-3 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black active:translate-y-0.5'}
-                      disabled:opacity-50 disabled:cursor-not-allowed
-                    `}
-                  >
-                    <span>{isTranscribingSrt ? '⏳' : '📜'}</span>
-                    <span>{isTranscribingSrt ? 'تفريغ...' : 'SRT | ترجمة'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleExportSrt('json')}
-                    disabled={!downloadData || isTranscribingSrt}
-                    className={`
-                      hidden lg:flex items-center gap-1.5 px-2.5 py-2 md:py-2.5 border-2 border-bauhaus-black font-bold uppercase text-xs transition-all shadow-hard-sm cursor-pointer
-                      ${isTranscribingSrt ? 'bg-gray-300 text-gray-700 cursor-wait' : 'bg-white hover:bg-gray-100 text-black active:translate-y-0.5'}
-                      disabled:opacity-50 disabled:cursor-not-allowed
-                    `}
-                  >
-                    <span>⚡ Word JSON</span>
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                onClick={() => handleExportSrt('json')}
+                disabled={!downloadData || isTranscribingSrt}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap ${
+                  theme === 'dark'
+                    ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                    : 'bg-[#262626] border-[#3a3a3a] text-[#f5f5f4] hover:bg-[#333333]'
+                }`}
+                title="تصدير توقيت كل كلمة بدقة بالغة (.json) لمشاريع Remotion"
+              >
+                <span>⚡ Word JSON</span>
+              </button>
             </div>
 
             {/* Center: Play / Stop Action */}
@@ -2775,11 +2581,10 @@ const App: React.FC = () => {
                 disabled={isDramatizing}
                 className={`
                   w-14 h-14 md:w-18 md:h-18 rounded-full flex items-center justify-center transition-all cursor-pointer
-                  ${uiStyle === 'modern'
-                    ? (isPlaying || isGenerating)
+                  ${
+                    (isPlaying || isGenerating)
                       ? 'bg-slate-800 text-white shadow-lg border-2 border-slate-700 hover:bg-slate-700 active:scale-95'
                       : 'bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 font-black'
-                    : `border-4 border-bauhaus-black shadow-hard focus:outline-none focus:ring-4 focus:ring-bauhaus-yellow ${(isPlaying || isGenerating) ? 'bg-bauhaus-black text-white hover:bg-gray-800' : 'bg-bauhaus-yellow text-bauhaus-black hover:bg-yellow-400 hover:-translate-y-1'}`
                   }
                 `}
                 aria-label={isGenerating ? "جاري التوليد" : isPlaying ? "إيقاف الصوت" : "تشغيل الصوت"}
@@ -2799,9 +2604,7 @@ const App: React.FC = () => {
               
               <div className="mt-2 flex items-center gap-2">
                 {isPlaying && <EqualizerBars isPlaying={isPlaying} />}
-                <span className={`font-black uppercase tracking-wider text-[11px] md:text-xs whitespace-nowrap ${
-                  uiStyle === 'modern' ? 'text-amber-400' : ''
-                }`}>
+                <span className="font-black uppercase tracking-wider text-[11px] md:text-xs whitespace-nowrap text-amber-400">
                   {isGenerating ? 'جاري التوليد...' : isPlaying ? 'إيقاف | STOP' : 'تشغيل | PLAY'}
                 </span>
               </div>
@@ -2816,11 +2619,7 @@ const App: React.FC = () => {
                  <button 
                    type="button"
                    onClick={() => openConfig('SETTINGS')}
-                   className={`text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                     uiStyle === 'modern'
-                       ? 'px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 active:scale-95'
-                       : 'border-2 border-bauhaus-black bg-bauhaus-yellow hover:bg-yellow-400 text-bauhaus-black px-3 py-1.5 shadow-hard-sm'
-                   }`}
+                   className="text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 active:scale-95"
                    title="فتح نافذة الإعدادات والتحكم"
                  >
                    <span>⚙️</span>
@@ -2828,13 +2627,7 @@ const App: React.FC = () => {
                  </button>
                  <button 
                    type="button"
-                   className={`
-                     text-xs md:text-sm font-black transition-all max-w-full truncate cursor-pointer
-                     ${uiStyle === 'modern'
-                       ? 'px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 active:scale-95'
-                       : `border-2 px-2.5 py-1 text-right shadow-hard-sm ${currentStyle.id === 'custom' ? 'bg-bauhaus-yellow border-bauhaus-black text-bauhaus-black' : 'bg-bauhaus-black border-bauhaus-black text-white hover:bg-gray-800'}`
-                     }
-                   `}
+                   className="text-xs md:text-sm font-black transition-all max-w-full truncate cursor-pointer px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 active:scale-95"
                    onClick={() => openConfig('VOICE')}
                    title="انقر لتغيير صوت المعلق"
                  >
@@ -2946,7 +2739,7 @@ const App: React.FC = () => {
         onResetStats={handleResetUsageStats}
         onClearHistory={handleClearHistory}
         theme={theme}
-        uiStyle={uiStyle}
+        uiStyle="modern"
       />
 
       {/* Delivery & Pacing Tags Reference Guide Modal */}
