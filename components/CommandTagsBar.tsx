@@ -8,6 +8,8 @@ interface CommandTagsBarProps {
   onInsertTag: (tag: string) => void;
   disabled?: boolean;
   onOpenGuide?: () => void;
+  onAutoTag?: () => void;
+  isAutoTagging?: boolean;
   uiStyle?: 'modern' | 'classic';
   theme?: 'dark' | 'light';
   allowCustomTag?: boolean;
@@ -39,6 +41,8 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
   onInsertTag, 
   disabled = false,
   onOpenGuide,
+  onAutoTag,
+  isAutoTagging = false,
   uiStyle = 'modern',
   theme = 'dark',
   allowCustomTag = true,
@@ -98,6 +102,18 @@ export const CommandTagsBar: React.FC<CommandTagsBarProps> = ({
               >
                 <span className="text-[10px]">✏️</span>
                 <span>[ وسم حر ]</span>
+              </button>
+            )}
+            {onAutoTag && (
+              <button
+                type="button"
+                disabled={disabled || isAutoTagging}
+                onClick={onAutoTag}
+                className="flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-black rounded-lg border border-cyan-400/70 bg-cyan-950/40 text-cyan-300 hover:bg-cyan-400 hover:text-black hover:border-cyan-400 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="تحليل النص تلقائياً وإضافة وسوم الإلقاء والوقفات المناسبة"
+              >
+                <span className={`text-[10px] ${isAutoTagging ? 'animate-spin' : ''}`}>{isAutoTagging ? '⏳' : '✨'}</span>
+                <span>{isAutoTagging ? 'جاري التحليل...' : 'AUTO TAG'}</span>
               </button>
             )}
           </div>

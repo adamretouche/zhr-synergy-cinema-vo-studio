@@ -84,7 +84,19 @@ const runFallbackTTS = async (
       stderr += d.toString();
     });
 
+    let settled = false;
+    const fallbackTimeout = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try { child.kill('SIGKILL'); } catch {}
+        reject(new Error('Fallback TTS timed out after 15s.'));
+      }
+    }, 15000);
+
     child.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(fallbackTimeout);
       if (code !== 0) {
         return reject(new Error(`Fallback TTS failed (code ${code}): ${stderr || stdout}`));
       }
@@ -373,7 +385,19 @@ const convertPcmToMp3 = async (
     child.stdout.on('data', (d) => chunks.push(d));
     child.stderr.on('data', (d) => { stderr += d.toString(); });
 
+    let settled = false;
+    const fallbackTimeout = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try { child.kill('SIGKILL'); } catch {}
+        reject(new Error('Fallback TTS timed out after 15s.'));
+      }
+    }, 15000);
+
     child.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(fallbackTimeout);
       if (code !== 0) {
         return reject(new Error(`FFmpeg MP3 conversion failed (code ${code}): ${stderr}`));
       }
@@ -893,20 +917,27 @@ const generateChunkSpeech = async (
 
   const fullPrompt = `[VOICE DIRECTION: ${compactDirective}. DO NOT speak this direction or any instructions aloud. Speak ONLY the exact quoted text below.]\n\n"${chunkText}"`;
 
+  let lastModelError: any = null;
   for (const model of candidateModels) {
     try {
-      const response = await ai.models.generateContent({
-        model: model,
-        contents: fullPrompt,
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: normVoice },
+      const timeoutMs = 45000;
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: model,
+          contents: fullPrompt,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: normVoice },
+              },
             },
           },
-        },
-      });
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`Gemini TTS request timed out after ${timeoutMs}ms`)), timeoutMs)
+        ),
+      ]);
 
       const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
       if (data) {
@@ -928,13 +959,12 @@ const generateChunkSpeech = async (
         return { pcmBuffer: alignedBuffer, tokens, cost };
       }
     } catch (err: any) {
-      if (err?.status === 429 || String(err?.message).includes('429')) {
-        throw err; // Stop trying if spending cap reached
-      }
-      console.warn(`[Model ${model} TTS attempt failed]:`, err?.message || err);
+      lastModelError = err;
+      const isQuota = err?.status === 429 || String(err?.message).includes('429');
+      console.warn(`[Model ${model} TTS attempt ${isQuota ? 'quota/429' : 'failed'}]:`, err?.message || err);
     }
   }
-  throw new Error('All candidate models failed to generate speech.');
+  throw lastModelError || new Error('All candidate models failed to generate speech.');
 };
 
 // 3. Generate Speech via Gemini 2.5 Flash / Pro Preview TTS (with long-text chunking, tag parsing, and studio fallback)
@@ -1012,11 +1042,12 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
   if (emotionSettings?.emotionalStyle) leanBaseTags.push(`Emotion: ${emotionSettings.emotionalStyle}`);
   if (emotionSettings?.manualEmotion) leanBaseTags.push(`Feeling: ${emotionSettings.manualEmotion}`);
 
-  // Split sequentially by inline vocal tags so each phrase gets ONLY its own vocal direction & exact pause silence
+  // Keep scripts <= 1500 chars as a single continuous take to guarantee consistent voice pitch & tone
+  // and avoid parallel API rate-limits/hangs. Only split very long scripts.
   const taggedSegments = splitTextByVocalTags(text);
   const workItems: Array<{ text: string; stylePrompt: string; pauseAfterMs: number }> = [];
 
-  if (taggedSegments.length > 1 || (taggedSegments.length === 1 && (taggedSegments[0].cue || taggedSegments[0].pauseAfterMs > 0))) {
+  if (cleanedText.length > 1500 && (taggedSegments.length > 1 || (taggedSegments.length === 1 && (taggedSegments[0].cue || taggedSegments[0].pauseAfterMs > 0)))) {
     for (const seg of taggedSegments) {
       const subChunks = splitScriptIntoChunks(seg.text, 450);
       subChunks.forEach((sub, idx) => {
@@ -1030,9 +1061,14 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
       });
     }
   } else {
-    const chunks = splitScriptIntoChunks(cleanedText, 450);
+    const chunks = splitScriptIntoChunks(cleanedText, 1500);
     const fallbackTags = [...leanBaseTags];
-    if (inlineInstructions.length > 0) fallbackTags.push(`Cues: ${inlineInstructions.join(', ')}`);
+    const allCues = taggedSegments.map(s => s.cue).filter(Boolean);
+    if (allCues.length > 0) {
+      fallbackTags.push(`Cues: ${allCues.join('; ')}`);
+    } else if (inlineInstructions.length > 0) {
+      fallbackTags.push(`Cues: ${inlineInstructions.join(', ')}`);
+    }
     const fallbackPrompt = `[${fallbackTags.join('; ')}]`;
     for (const ch of chunks) {
       workItems.push({ text: ch, stylePrompt: fallbackPrompt, pauseAfterMs: 0 });
@@ -1074,8 +1110,8 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
   try {
     const ai = getGeminiClient(apiKey);
 
-    // Parallel segment processing with concurrency of 4
-    const BATCH_SIZE = 4;
+    // Parallel segment processing with concurrency of 2 to avoid rate limits
+    const BATCH_SIZE = 2;
     for (let i = 0; i < workItems.length; i += BATCH_SIZE) {
       if (isAborted) {
         throw new Error('CLIENT_ABORTED');
@@ -1545,6 +1581,50 @@ ${text}`;
   } catch (error: any) {
     console.error('Tashkeel error:', error);
     return res.status(500).json({ error: error.message || 'Tashkeel failed.' });
+  }
+});
+
+// 4.4. Auto-Tag Script with Delivery & Pause Tags
+app.post('/api/gemini/auto-tag', async (req, res) => {
+  try {
+    const { text, apiKey } = req.body;
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'Text is required.' });
+    }
+    const ai = getGeminiClient(apiKey);
+    const prompt = `You are a master Arabic cinematic voice-over director.
+Analyze the following Arabic script's emotion, pacing, dramatic beats, and transitions, then insert appropriate Arabic speech delivery and pause tags directly into the text.
+
+AVAILABLE TAGS (prefer these exact tags):
+- Delivery/Emotion tags: [بهدوء], [بحماس], [بغموض وتشويق], [بجدية ورصانة], [بهمس], [توكيد قوي], [نبرة ختامية], [ضحكة خفيفة]
+- Pause tags: [وقفة: نصف ثانية], [وقفة: ثانية]
+
+CRITICAL RULES:
+1. Preserve 100% of the original words and punctuation verbatim — NEVER delete, rephrase, or add spoken words.
+2. Attach every delivery tag directly to the word that follows it with NO space after the closing bracket (e.g., [بهدوء]هل زرت).
+3. Place pause tags [وقفة: نصف ثانية] or [وقفة: ثانية] naturally at dramatic beats or sentence breaks where a breath/pause improves delivery.
+4. Do NOT over-tag every single word; place tags thoughtfully at key emotional shifts, openings, emphasis points, and endings.
+5. If the text already has some tags, refine or keep them cleanly without duplicating tags on the same word.
+6. Output ONLY the tagged Arabic text, with no preamble, markdown, explanations, or quotes.
+
+TEXT:
+${text}`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: prompt,
+      config: {
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
+      },
+    });
+
+    const taggedText = response.text?.trim().replace(/^["']|["']$/g, '') || text;
+    return res.json({ text: taggedText });
+  } catch (error: any) {
+    console.error('Auto-Tag error:', error);
+    return res.status(500).json({ error: error.message || 'Auto-Tag failed.' });
   }
 });
 

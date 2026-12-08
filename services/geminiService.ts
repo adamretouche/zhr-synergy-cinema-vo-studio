@@ -406,6 +406,25 @@ export const tashkeelArabicScript = async (
   return data.diacritized || text;
 };
 
+export const autoTagScript = async (
+  text: string,
+  apiKey?: string
+): Promise<string> => {
+  const response = await fetch('/api/gemini/auto-tag', {
+    method: 'POST',
+    headers: getCommonHeaders(),
+    body: JSON.stringify({ text, apiKey }),
+  });
+
+  if (!response.ok) {
+    const errorJson = await response.json().catch(() => ({}));
+    throw new Error(errorJson.error || 'Failed to auto-tag script.');
+  }
+
+  const data = await response.json();
+  return data.text || text;
+};
+
 export interface TranscribeResult {
   success: boolean;
   text: string;

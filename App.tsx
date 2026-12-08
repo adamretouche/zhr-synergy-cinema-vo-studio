@@ -22,7 +22,7 @@ import { DirectorProfileStudio } from './components/DirectorProfileStudio';
 import { DocumentationView } from './components/DocumentationView';
 import { LanguageSelector } from './components/LanguageSelector';
 import { StudioLockScreen } from './components/StudioLockScreen';
-import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
+import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, autoTagScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
 import { getCachedAudio, saveToCache, generateCacheKey, clearAllAudioCache } from './lib/audioCache';
 import { normalizeBracketTags, insertTagAtCursor } from './lib/scriptTags';
 import {
@@ -206,6 +206,26 @@ const App: React.FC = () => {
 
   // Smart Tashkeel Undo State
   const [preTashkeelText, setPreTashkeelText] = useState<string | null>(null);
+  const [isAutoTagging, setIsAutoTagging] = useState<boolean>(false);
+
+  const handleAutoTag = async () => {
+    if (!text.trim() || isAutoTagging) return;
+    setIsAutoTagging(true);
+    try {
+      const apiKey = useCustomApiKey && customApiKey ? customApiKey : undefined;
+      const tagged = await autoTagScript(text, apiKey);
+      if (tagged) {
+        setText(tagged);
+        setDownloadData(null);
+        setNotification('✨ تم تحليل النص وإضافة وسوم الإلقاء والوقفات المناسبة تلقائياً!');
+        setTimeout(() => setNotification(null), 4000);
+      }
+    } catch (err: any) {
+      setError(`فشل تحليل وإضافة الوسوم: ${err.message || err}`);
+    } finally {
+      setIsAutoTagging(false);
+    }
+  };
 
   const handleQuickDiacritize = async () => {
     if (!text.trim()) return;
@@ -1638,8 +1658,6 @@ const App: React.FC = () => {
                 >
                   <option value="gemini-3.8-flash-lite-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 3.8 Flash-Lite TTS ⚡ الأوفر الافتراضي</option>
                   <option value="gemini-3.8-flash-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 3.8 Flash TTS 🎙️ استوديو عالي الدقة</option>
-                  <option value="gemini-2.5-flash-preview-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 2.5 Flash TTS ⚙️ متوازن</option>
-                  <option value="gemini-2.5-pro-preview-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 2.5 Pro TTS 🎬 سينمائي ملحمي</option>
                 </select>
               </div>
 
@@ -2367,8 +2385,10 @@ const App: React.FC = () => {
             {/* Quick Command Tags Bar */}
             <CommandTagsBar 
               onInsertTag={handleInsertTag} 
-              disabled={isGenerating || isDramatizing}
+              disabled={isGenerating || isDramatizing || isAutoTagging}
               onOpenGuide={() => setIsDeliveryGuideOpen(true)}
+              onAutoTag={handleAutoTag}
+              isAutoTagging={isAutoTagging}
               uiStyle="modern"
               theme={theme}
             />
