@@ -130,6 +130,7 @@ export interface GeneratedAudio {
   tokensUsed?: number;
   costUSD?: number;
   durationSeconds?: number;
+  modelUsed?: string;
   fallback?: boolean;
 }
 
@@ -175,9 +176,7 @@ export const generateSpeech = async (
     throw new Error("No audio data received from speech generation endpoint.");
   }
 
-  const outputAudioContext = new (window.AudioContext || (window as any).webkitAudioContext)({
-    sampleRate: 24000,
-  });
+  const outputAudioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
 
   try {
     const audioBytes = decode(base64Audio);
@@ -188,6 +187,7 @@ export const generateSpeech = async (
       tokensUsed: data.tokensUsed || 0,
       costUSD: data.costUSD || 0,
       durationSeconds: data.durationSeconds ?? (audioBuffer.duration || 0),
+      modelUsed: data.modelUsed,
       fallback: !!data.fallback,
     };
   } finally {
@@ -234,13 +234,6 @@ export const analyzeEmotion = async (text: string, apiKey?: string): Promise<{ e
   }
 
   return await response.json();
-};
-
-/**
- * Backward compatibility helper: preserves the user's text verbatim.
- */
-export const dramatizeText = async (text: string, _styleInstruction?: string, _apiKey?: string): Promise<string> => {
-  return text;
 };
 
 /**
@@ -305,9 +298,7 @@ export const generateMultiSpeakerSpeech = async (
     throw new Error('No audio data received from multi-speaker endpoint.');
   }
 
-  const outputAudioContext = new (window.AudioContext || (window as any).webkitAudioContext)({
-    sampleRate: 24000,
-  });
+  const outputAudioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
 
   try {
     const audioBytes = decode(base64Audio);
@@ -318,6 +309,7 @@ export const generateMultiSpeakerSpeech = async (
       tokensUsed: data.tokensUsed || 0,
       costUSD: data.costUSD || 0,
       durationSeconds: data.durationSeconds ?? (audioBuffer.duration || 0),
+      modelUsed: data.modelUsed,
       fallback: !!data.fallback,
     };
   } finally {
@@ -333,12 +325,13 @@ export const generateDialogueScript = async (
   style: string = 'podcast',
   speaker1Name: string = 'سارة',
   speaker2Name: string = 'خالد',
-  apiKey?: string
-): Promise<string> => {
+  apiKey?: string,
+  count: number = 1
+): Promise<{ dialogue: string; dialogues: string[] }> => {
   const response = await fetch('/api/gemini/generate-dialogue', {
     method: 'POST',
     headers: getCommonHeaders(),
-    body: JSON.stringify({ topic, style, speaker1Name, speaker2Name, apiKey }),
+    body: JSON.stringify({ topic, style, speaker1Name, speaker2Name, count, apiKey }),
   });
 
   if (!response.ok) {
@@ -347,7 +340,45 @@ export const generateDialogueScript = async (
   }
 
   const data = await response.json();
-  return data.dialogue || '';
+  const list: string[] = Array.isArray(data.dialogues) && data.dialogues.length > 0
+    ? data.dialogues
+    : (data.dialogue ? [data.dialogue] : []);
+  return { dialogue: list[0] || '', dialogues: list };
+};
+
+export const generateSoloScript = async (
+  idea: string,
+  options?: {
+    styleHint?: string;
+    dialectHint?: string;
+    mode?: 'solo' | 'director';
+    count?: number;
+    apiKey?: string;
+  }
+): Promise<{ script: string; scripts: string[] }> => {
+  const response = await fetch('/api/gemini/generate-script', {
+    method: 'POST',
+    headers: getCommonHeaders(),
+    body: JSON.stringify({
+      idea,
+      styleHint: options?.styleHint || '',
+      dialectHint: options?.dialectHint || '',
+      mode: options?.mode || 'solo',
+      count: options?.count ?? 1,
+      apiKey: options?.apiKey,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorJson = await response.json().catch(() => ({}));
+    throw new Error(errorJson.error || 'فشل توليد السيناريو.');
+  }
+
+  const data = await response.json();
+  const list: string[] = Array.isArray(data.scripts) && data.scripts.length > 0
+    ? data.scripts
+    : (data.script ? [data.script] : []);
+  return { script: list[0] || '', scripts: list };
 };
 
 export interface DirectorProposal {
@@ -367,12 +398,13 @@ export interface DirectorProposal {
 
 export const generateDirectorProposals = async (
   idea: string,
-  apiKey?: string
+  apiKey?: string,
+  count: number = 1
 ): Promise<DirectorProposal[]> => {
   const response = await fetch('/api/gemini/generate-director-proposals', {
     method: 'POST',
     headers: getCommonHeaders(),
-    body: JSON.stringify({ idea, apiKey }),
+    body: JSON.stringify({ idea, apiKey, count }),
   });
 
   if (!response.ok) {
@@ -423,6 +455,27 @@ export const autoTagScript = async (
 
   const data = await response.json();
   return data.text || text;
+};
+
+export const autoImproveInstructions = async (
+  rawInstructions: string,
+  voiceName?: string,
+  sampleScript?: string,
+  apiKey?: string
+): Promise<string> => {
+  const response = await fetch('/api/gemini/auto-instructions', {
+    method: 'POST',
+    headers: getCommonHeaders(),
+    body: JSON.stringify({ rawInstructions, voiceName, sampleScript, apiKey }),
+  });
+
+  if (!response.ok) {
+    const errorJson = await response.json().catch(() => ({}));
+    throw new Error(errorJson.error || 'Failed to improve system instructions.');
+  }
+
+  const data = await response.json();
+  return data.instructions || rawInstructions;
 };
 
 export interface TranscribeResult {

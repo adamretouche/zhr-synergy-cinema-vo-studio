@@ -89,16 +89,21 @@ def check_gemini_api(key: str):
         report("FAIL", "تم تخطي فحص Gemini API لعدم وجود مفتاح")
         return
     
-    # Test curl ping
+    # Test curl ping for core + both 3.8 TTS models
     try:
         import urllib.request
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash?key={key}"
-        req = urllib.request.Request(url, headers={"User-Agent": "aistudio-build"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            if resp.status == 200:
-                report("PASS", "الاتصال السحابي بـ Gemini API متصل وشغال 100% 🟢")
-            else:
-                report("WARN", f"رمز استجابة غير متوقع: {resp.status}")
+        for model_id, label in [
+            ("gemini-3.8-flash", "Gemini 3.8 Flash"),
+            ("gemini-3.8-flash-lite-tts", "Gemini 3.8 Flash-Lite TTS"),
+            ("gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS"),
+        ]:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}?key={key}"
+            req = urllib.request.Request(url, headers={"User-Agent": "aistudio-build"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    report("PASS", f"الاتصال السحابي بـ {label} متصل وشغال 100% 🟢")
+                else:
+                    report("WARN", f"رمز استجابة غير متوقع لـ {model_id}: {resp.status}")
     except Exception as e:
         err_msg = str(e)
         if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
@@ -115,10 +120,25 @@ def check_audio_speech_isolation():
     if os.path.exists(server_path):
         with open(server_path, "r", encoding="utf-8") as f:
             code = f.read()
-            if "DO NOT speak this direction" in code:
+            if "speech_metadata" in code and "v1beta/interactions" in code:
+                report("PASS", "كود السيرفر يطبق العزل الصارم للتوجيهات عبر Interactions speech_metadata (Zero Prompt Leak)")
+            elif "DO NOT speak this direction" in code:
                 report("PASS", "كود السيرفر يطبق العزل الصارم للتوجيهات (DO NOT speak this direction aloud)")
             else:
                 report("FAIL", "لم يتم العثور على توجيه العزل الصارم في server.ts!")
+
+    # Check temp/cache cleanliness
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    stale_paths = [
+        os.path.join(project_root, "public", "test_outputs"),
+        os.path.join(project_root, "dist", "test_outputs"),
+        os.path.join(project_root, "dist", "tmp_transcribe"),
+    ]
+    leftover = [p for p in stale_paths if os.path.exists(p) and os.listdir(p)]
+    if leftover:
+        report("WARN", "توجد ملفات اختبار أو ملفات مؤقتة قديمة", ", ".join(leftover))
+    else:
+        report("PASS", "مجلدات الكاش والملفات المؤقتة نظيفة تماماً")
     
     # Check constants.ts audioSrc
     const_path = os.path.join(os.path.dirname(__file__), "..", "constants.ts")
@@ -136,7 +156,7 @@ def check_server_and_port():
     print_header("5. فحص خادم الاستوديو المحلي ومنافذ الشبكة (Local Server & Port 3000)")
     try:
         import urllib.request
-        req = urllib.request.Request("http://localhost:3000/api/gemini/health")
+        req = urllib.request.Request("http://127.0.0.1:3000/api/gemini/health")
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("connected") or data.get("status"):

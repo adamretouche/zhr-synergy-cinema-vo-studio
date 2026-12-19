@@ -354,20 +354,11 @@ export const AIStudioExportModal: React.FC<AIStudioExportModalProps> = ({
                     <tr>
                       <td className="p-3 font-sans font-bold flex items-center gap-1.5">
                         <span>⚙️</span>
-                        gemini-2.5-flash-preview-tts
+                        gemini-2.5-*-tts (نماذج سابقة متقاعدة)
                       </td>
-                      <td className="p-3">$0.150</td>
-                      <td className="p-3">$0.60</td>
-                      <td className="p-3 text-gray-400">متوازن</td>
-                    </tr>
-                    <tr className="bg-rose-950/40 text-rose-300">
-                      <td className="p-3 font-sans font-bold flex items-center gap-1.5">
-                        <span className="text-rose-400">⚠️</span>
-                        gemini-2.5-pro-preview-tts (تم قفل التراجع التلقائي إليه)
-                      </td>
-                      <td className="p-3 text-rose-400 font-black">$1.250</td>
-                      <td className="p-3 text-rose-400 font-black">$5.00</td>
-                      <td className="p-3 text-rose-400 font-bold">مرتفع جداً (16.6x ضعف السعر!)</td>
+                      <td className="p-3 text-gray-400">—</td>
+                      <td className="p-3 text-gray-400">—</td>
+                      <td className="p-3 text-gray-400">موقوفة رسمياً واستُبدلت بجيل 3.8</td>
                     </tr>
                   </tbody>
                 </table>
@@ -389,7 +380,7 @@ export const AIStudioExportModal: React.FC<AIStudioExportModalProps> = ({
                     <span>2️⃣</span> تقليص توكنات التوجيه (Prompt Optimization)
                   </h4>
                   <p className="text-[#a8a29e] leading-relaxed">
-                    بدلاً من إرسال فقرات كاملة بطول 800 توكن في كل مقطع صوتي، تم اعتماد توجيهات صوتية مقتضبة (<code className="font-mono bg-[#181818] text-yellow-400 px-1">[VOICE DIRECTION: ...]</code>) بـ 40 توكن فقط، مما وفر 95% من توكنات المدخلات ومنع تشتت الصوت البشري.
+                    بدلاً من خلط فقرات التوجيه داخل النص المقروء، يتم عزل التوجيهات الصوتية تلقائياً داخل بيانات <code className="font-mono bg-[#181818] text-yellow-400 px-1">speech_metadata</code> في واجهة Interactions، مما يمنع قراءة التعليمات أو تكرارها ويوفر استهلاك المدخلات.
                   </p>
                 </div>
 

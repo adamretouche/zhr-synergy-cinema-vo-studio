@@ -98,6 +98,9 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   const [isSavingPodcastPreset, setIsSavingPodcastPreset] = useState(false);
   const [newPodcastPresetName, setNewPodcastPresetName] = useState('');
   const [topicPrompt, setTopicPrompt] = useState<string>('');
+  const [dialogueCount, setDialogueCount] = useState<number>(1);
+  const [dialogueOptions, setDialogueOptions] = useState<string[]>([]);
+  const [activeDialogueIdx, setActiveDialogueIdx] = useState<number>(0);
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
   const [isDiacritizing, setIsDiacritizing] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -110,8 +113,6 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   const [isTrailerBass, setIsTrailerBass] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [rawAudioBase64, setRawAudioBase64] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [audioDuration, setAudioDuration] = useState<number>(0);
   const [isConvertingMp3, setIsConvertingMp3] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -212,19 +213,28 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
       alert('يرجى كتابة فكرة أو موضوع الحوار أولاً.');
       return;
     }
+    const safeCount = Math.max(1, Math.min(5, Math.floor(dialogueCount || 1)));
+    setDialogueCount(safeCount);
     setIsGeneratingScript(true);
     setError(null);
     try {
-      const generated = await generateDialogueScript(
+      const result = await generateDialogueScript(
         topicPrompt,
         'podcast',
         speaker1.name,
         speaker2.name,
-        apiKey
+        apiKey,
+        safeCount
       );
-      if (generated) {
-        setScript(generated);
-        setStatusNote('تم توليد الحوار بالذكاء الاصطناعي بنجاح!');
+      setDialogueOptions(result.dialogues);
+      setActiveDialogueIdx(0);
+      if (result.dialogue) {
+        setScript(result.dialogue);
+        setStatusNote(
+          safeCount > 1
+            ? `تم توليد ${result.dialogues.length} حوارات مبتكرة! اختر الحوار المفضل لديك.`
+            : 'تم توليد الحوار بالذكاء الاصطناعي بنجاح!'
+        );
         setTimeout(() => setStatusNote(null), 3500);
       }
     } catch (err: any) {
@@ -298,8 +308,6 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
       }
       setRawAudioBase64(btoa(binary));
 
-      setAudioDuration(result.durationSeconds || 0);
-
       if (onUsageUpdate) {
         onUsageUpdate(result.tokensUsed || 0, result.costUSD || 0, result.durationSeconds || 0);
       }
@@ -344,7 +352,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
             استوديو الحوار الثنائي والبودكاست المتعدد
           </h2>
           <p className="text-xs text-black/80 font-bold">
-            توليد محادثات وبودكاست ومناظرات حية بصوتين مختلفين بتناغم عصبي طبيعي فائق الدقة عبر Gemini 2.5 TTS
+            توليد محادثات وبودكاست ومناظرات حية بصوتين مختلفين بتناغم عصبي طبيعي فائق الدقة عبر Gemini 3.8 TTS
           </p>
         </div>
 
@@ -627,24 +635,79 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 <span className="font-black text-xs flex items-center gap-1 text-yellow-400">
                   ✨ كاتب السيناريو الذكي (AI Scriptwriter):
                 </span>
-                <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>يكتب الحوار تلقائياً بصيغة المتحدثين</span>
+                <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
+                  يدعم الأسطر المتعددة والتوصيات والملاحظات — Enter لسطر جديد، Ctrl+Enter للتوليد
+                </span>
               </div>
-              <div className="flex flex-wrap sm:flex-nowrap gap-2">
-                <input
-                  type="text"
+              <div className="flex flex-wrap sm:flex-nowrap gap-2 items-end">
+                <textarea
+                  rows={1}
                   value={topicPrompt}
-                  onChange={(e) => setTopicPrompt(e.target.value)}
-                  placeholder="اكتب فكرة الحوار (مثال: نقاش عن أحدث كاميرات السينما)..."
-                  className="flex-1 min-w-0 border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
+                  onChange={(e) => {
+                    setTopicPrompt(e.target.value);
+                    const el = e.currentTarget;
+                    el.style.height = 'auto';
+                    el.style.height = `${Math.max(el.scrollHeight, 44)}px`;
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isGeneratingScript) {
+                      e.preventDefault();
+                      void handleGenerateScriptWithAI();
+                    }
+                  }}
+                  placeholder="اكتب فكرة الحوار، ثم اضغط Enter لسطر جديد لإضافة توصياتك وملاحظاتك (الأسلوب، النبرة، اللهجة، المدة، تفاصيل إلزامية)..."
+                  className="flex-1 min-w-[180px] min-h-[44px] max-h-[260px] resize-y overflow-hidden border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs leading-relaxed focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
                 />
+                <label
+                  title="عدد الأفكار المطلوب توليدها (من 1 إلى 5)"
+                  className="flex items-center gap-1.5 px-2 h-[44px] bg-[#181818] border-2 border-amber-400/55 rounded text-[11px] font-bold text-[#a8a29e] shrink-0"
+                >
+                  <span>العدد</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={dialogueCount}
+                    disabled={isGeneratingScript}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (Number.isNaN(v)) return;
+                      setDialogueCount(Math.max(1, Math.min(5, Math.floor(v))));
+                    }}
+                    className="w-11 text-center font-mono font-black text-xs text-yellow-400 bg-transparent outline-none"
+                  />
+                </label>
                 <button
                   onClick={handleGenerateScriptWithAI}
                   disabled={isGeneratingScript}
-                  className="bg-yellow-400 text-black px-3 py-2 text-xs font-black border-2 border-bauhaus-black hover:bg-yellow-300 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer shadow-hard-sm"
+                  className="h-[44px] bg-yellow-400 text-black px-3 py-2 text-xs font-black border-2 border-bauhaus-black hover:bg-yellow-300 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer shadow-hard-sm shrink-0"
                 >
                   {isGeneratingScript ? 'جاري الكتابة...' : 'توليد الحوار'}
                 </button>
               </div>
+              {dialogueOptions.length > 1 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-[#a8a29e] ml-1">اختر الفكرة:</span>
+                  {dialogueOptions.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setActiveDialogueIdx(idx);
+                        setScript(opt);
+                      }}
+                      className={`px-2.5 py-1 rounded text-[11px] font-black border transition-all cursor-pointer ${
+                        activeDialogueIdx === idx
+                          ? 'bg-yellow-400 text-black border-yellow-300'
+                          : 'bg-[#262626] text-slate-200 border-[#444] hover:border-yellow-400/70'
+                      }`}
+                    >
+                      حوار {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Quick Insertion Toolbar */}
@@ -732,11 +795,12 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                 <audio
                   ref={audioRef}
                   src={audioUrl}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
-                  onEnded={() => setIsPlaying(false)}
                   controls
+                  preload="auto"
                   className="h-8 max-w-[200px]"
+                  onError={(e) => {
+                    console.warn('MultiSpeaker audio error:', e.currentTarget.error?.code, e.currentTarget.error?.message);
+                  }}
                 />
 
                 <a

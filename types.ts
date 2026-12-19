@@ -27,7 +27,6 @@ export interface IntroStyle {
   color: 'red' | 'blue' | 'yellow' | 'white' | 'green' | 'black';
   icon: 'circle' | 'square' | 'triangle' | 'half-circle' | 'rect' | 'plus';
   avatarSrc?: string; // Path to avatar image
-  audioSrc?: string; // Path to pre-generated audio file
   isCustom?: boolean;
   presetGroup?: 'director' | 'podcast' | 'single';
   directorData?: {

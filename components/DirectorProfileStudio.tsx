@@ -15,6 +15,7 @@ import {
 } from '../services/geminiService';
 import { BauhausButton, DownloadIcon } from './BauhausComponents';
 import { CommandTagsBar } from './CommandTagsBar';
+import { ScriptwriterBar } from './ScriptwriterBar';
 import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
 import { ToneSpeedControls, ToneSpeedValues } from './ToneSpeedControls';
 import { normalizeBracketTags, insertTagAtCursor } from '../lib/scriptTags';
@@ -218,6 +219,7 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
   };
 
   const [directorIdea, setDirectorIdea] = useState('');
+  const [directorCount, setDirectorCount] = useState<number>(1);
   const [isGeneratingDirector, setIsGeneratingDirector] = useState(false);
   const [directorProposals, setDirectorProposals] = useState<DirectorProposal[]>([]);
   const [selectedProposalIdx, setSelectedProposalIdx] = useState<number | null>(null);
@@ -251,11 +253,17 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
       setError('يرجى كتابة فكرة المشهد أو أسلوب المخرج أولاً.');
       return;
     }
+    const safeCount = Math.max(1, Math.min(5, Math.floor(directorCount || 1)));
+    setDirectorCount(safeCount);
     setIsGeneratingDirector(true);
     setError(null);
-    setStatusNote('✨ جاري استشارة كاتب الإخراج الذكي لتوليد 3 مقترحات...');
+    setStatusNote(
+      safeCount === 1
+        ? '✨ جاري استشارة كاتب الإخراج الذكي لتوليد مقترح إخراجي...'
+        : `✨ جاري استشارة كاتب الإخراج الذكي لتوليد ${safeCount} مقترحات...`
+    );
     try {
-      const proposals = await generateDirectorProposals(directorIdea, apiKey);
+      const proposals = await generateDirectorProposals(directorIdea, apiKey, safeCount);
       setDirectorProposals(proposals);
       if (proposals.length > 0) {
         setSelectedProposalIdx(0);
@@ -274,7 +282,11 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
           accent: p.accent || '',
           transcript: p.transcript || profile.transcript,
         });
-        setStatusNote('✅ تم توليد 3 مقترحات إخراجية! اختر المقترح المناسب للمعاينة أو التوليد.');
+        setStatusNote(
+          proposals.length === 1
+            ? '✅ تم توليد مقترح إخراجي مبتكر وتطبيقه بنجاح!'
+            : `✅ تم توليد ${proposals.length} مقترحات إخراجية! اختر المقترح المناسب للمعاينة أو التوليد.`
+        );
       } else {
         setStatusNote('⚠️ لم يتم إرجاع مقترحات، حاول صياغة الفكرة بشكل أوضح.');
       }
@@ -626,6 +638,22 @@ Say the following transcript verbatim:`;
               </button>
             </div>
 
+            {/* AI Scriptwriter Bar */}
+            <ScriptwriterBar
+              mode="director"
+              styleHint={profile.style || profile.sceneDescription}
+              dialectHint={profile.accent}
+              apiKey={apiKey}
+              disabled={isSynthesizing || isDiacritizing}
+              theme={theme === 'light' ? 'light' : 'dark'}
+              placeholder="اكتب فكرة السكريبت (مثال: مقدمة وثائقية مشوقة عن أعماق المحيط)..."
+              onScriptGenerated={(generated) => {
+                setProfile((prev) => ({ ...prev, transcript: generated }));
+                setAudioUrl(null);
+                requestAnimationFrame(syncTextareaHeight);
+              }}
+            />
+
             {/* Quick Command Tags Bar for Delivery Guidance */}
             <CommandTagsBar
               onInsertTag={handleInsertTag}
@@ -657,24 +685,59 @@ Say the following transcript verbatim:`;
                   ✨ كاتب الإخراج الذكي (AI Director):
                 </span>
                 <span className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-[#a8a29e]'}`}>
-                  يقترح 3 أساليب إخراجية (Scene, Dynamics, Cadence, Vocal Smile)
+                  يدعم الأسطر المتعددة والتوصيات — Enter لسطر جديد، Ctrl+Enter للتوليد
                 </span>
               </div>
-              <div className="flex flex-wrap sm:flex-nowrap gap-2">
-                <input
-                  type="text"
+              <div className="flex flex-wrap sm:flex-nowrap gap-2 items-end">
+                <textarea
+                  rows={1}
                   value={directorIdea}
-                  onChange={(e) => setDirectorIdea(e.target.value)}
-                  placeholder="اكتب فكرة المشهد أو أسلوب مخرج عالمي (مثال: تريلر نولان متوتر)..."
-                  className="flex-1 min-w-0 border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
+                  onChange={(e) => {
+                    setDirectorIdea(e.target.value);
+                    const el = e.currentTarget;
+                    el.style.height = 'auto';
+                    el.style.height = `${Math.max(el.scrollHeight, 44)}px`;
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isGeneratingDirector) {
+                      e.preventDefault();
+                      void handleGenerateDirectorProposals();
+                    }
+                  }}
+                  placeholder="اكتب فكرة المشهد أو أسلوب مخرج عالمي، ثم اضغط Enter لإضافة ملاحظاتك وتوصياتك..."
+                  className="flex-1 min-w-[180px] min-h-[44px] max-h-[260px] resize-y overflow-hidden border-2 border-amber-400/55 hover:border-yellow-400 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/35 rounded p-2 text-xs leading-relaxed focus:outline-none bg-[#181818] text-[#f5f5f4] placeholder-[#78716c]"
                 />
+                <label
+                  title="عدد المقترحات الإخراجية المطلوب توليدها (من 1 إلى 5)"
+                  className="flex items-center gap-1.5 px-2 h-[44px] bg-[#181818] border-2 border-amber-400/55 rounded text-[11px] font-bold text-[#a8a29e] shrink-0"
+                >
+                  <span>العدد</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={directorCount}
+                    disabled={isGeneratingDirector}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (Number.isNaN(v)) return;
+                      setDirectorCount(Math.max(1, Math.min(5, Math.floor(v))));
+                    }}
+                    className="w-11 text-center font-mono font-black text-xs text-yellow-400 bg-transparent outline-none"
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={handleGenerateDirectorProposals}
                   disabled={isGeneratingDirector}
-                  className="bg-yellow-400 text-black px-3 py-2 text-xs font-black border-2 border-bauhaus-black hover:bg-yellow-300 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer shadow-hard-sm"
+                  className="h-[44px] bg-yellow-400 text-black px-3 py-2 text-xs font-black border-2 border-bauhaus-black hover:bg-yellow-300 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer shadow-hard-sm shrink-0"
                 >
-                  {isGeneratingDirector ? 'جاري التحليل...' : 'توليد 3 مقترحات'}
+                  {isGeneratingDirector
+                    ? 'جاري التحليل...'
+                    : directorCount === 1
+                    ? 'توليد مقترح'
+                    : `توليد ${directorCount} مقترحات`}
                 </button>
               </div>
 
@@ -839,7 +902,15 @@ Say the following transcript verbatim:`;
 
             {audioUrl && (
               <div className={`flex items-center gap-2 p-2 border-2 border-bauhaus-black ${isDark ? 'bg-[#1a1a1a]' : 'bg-[#262626]'}`}>
-                <audio src={audioUrl} controls className="h-8 max-w-[200px]" />
+                <audio
+                  src={audioUrl}
+                  controls
+                  preload="auto"
+                  className="h-8 max-w-[200px]"
+                  onError={(e) => {
+                    console.warn('DirectorProfile audio error:', e.currentTarget.error?.code, e.currentTarget.error?.message);
+                  }}
+                />
                 <a
                   href={audioUrl}
                   download={`synergy-director-${Date.now()}.wav`}

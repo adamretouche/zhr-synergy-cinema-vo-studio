@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { spawn } from 'child_process';
 import crypto from 'crypto';
-import { GoogleGenAI, Modality } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -290,7 +290,7 @@ const stitchPcmChunksWithCrossfade = (
 const applyAudioAcousticProcessing = async (
   pcmBuffer: Buffer,
   speed: number = 1.0,
-  pitch: number = 0,
+  _pitch: number = 0,
   _isTrailer: boolean = false
 ): Promise<Buffer> => {
   const clampedSpeed = Math.max(0.5, Math.min(2.5, speed || 1.0));
@@ -494,64 +494,14 @@ const splitTextByVocalTags = (rawText: string): TaggedSegment[] => {
 };
 
 const parseScriptTags = (rawText: string) => {
-  const inlineInstructions: string[] = [];
-
-  let cleaned = rawText
-    .replace(/\[\s*نبرة ختامية\s*\]/gi, () => {
-      inlineInstructions.push('Concluding final cadence');
-      return '. ';
-    })
-    .replace(/\[\s*وقفة(?::\s*[^\]]+)?\s*\]/gi, () => {
-      return ' ... ';
-    })
-    .replace(/\[\s*بحماس\s*\]/gi, () => {
-      inlineInstructions.push('Enthusiastic and energetic delivery');
-      return ' ';
-    })
-    .replace(/\[\s*بهدوء\s*\]/gi, () => {
-      inlineInstructions.push('Calm and gentle vocal cadence');
-      return ' ';
-    })
-    .replace(/\[\s*بجدية(?:\s*ورصانة)?\s*\]/gi, () => {
-      inlineInstructions.push('Authoritative and serious tone');
-      return ' ';
-    })
-    .replace(/\[\s*بغموض(?:\s*وتشويق)?\s*\]/gi, () => {
-      inlineInstructions.push('Mysterious, suspenseful and intriguing delivery');
-      return ' ';
-    })
-    .replace(/\[\s*بهمس\s*\]/gi, () => {
-      inlineInstructions.push('Whispered intimate delivery');
-      return ' ';
-    })
-    .replace(/\[\s*توكيد قوي\s*\]/gi, () => {
-      inlineInstructions.push('Emphatic with powerful accentuation');
-      return ' ';
-    })
-    .replace(/\[\s*ضحكة خفيفة\s*\]/gi, () => {
-      inlineInstructions.push('Light chuckle, smiling cheerful delivery');
-      return ' ';
-    })
-    .replace(/\[\s*بسرعة\s*\]/gi, () => {
-      inlineInstructions.push('Faster tempo delivery');
-      return ' ';
-    })
-    .replace(/\[\s*ببطء\s*\]/gi, () => {
-      inlineInstructions.push('Slow deliberate dramatic delivery');
-      return ' ';
-    })
-    // Capture any custom user vocal direction inside [...] and strip brackets so TTS never speaks them aloud
-    .replace(/\[\s*([^\]]+)\s*\]/g, (_match, customDir: string) => {
-      const trimmed = customDir.trim();
-      if (trimmed) {
-        inlineInstructions.push(`Vocal delivery direction: ${trimmed}`);
-      }
-      return ' ';
-    })
+  const cleaned = rawText
+    .replace(/\[\s*نبرة ختامية\s*\]/gi, '. ')
+    .replace(/\[\s*وقفة(?::\s*[^\]]+)?\s*\]/gi, ' ... ')
+    .replace(/\[\s*([^\]]+)\s*\]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  return { cleanedText: cleaned, inlineInstructions };
+  return { cleanedText: cleaned };
 };
 
 // Smart Script Chunker to split long paragraphs at natural sentence boundaries
@@ -888,86 +838,200 @@ app.post('/api/gemini/analyze-emotion', async (req, res) => {
   }
 });
 
-// Helper for generating speech for a single text chunk
-const generateChunkSpeech = async (
-  ai: GoogleGenAI,
-  chunkText: string,
-  chosenVoice: string,
-  silentStylePrompt: string,
-  fullSystemInstruction: string,
-  candidateModels: string[]
-): Promise<{ pcmBuffer: Buffer; tokens: number; cost: number }> => {
-  const normVoice = normalizeVoiceName(chosenVoice);
-
-  // STRICT ISOLATION DIRECTIVE: Ensure Gemini applies vocal timbre & performance
-  // while NEVER speaking any part of the system instruction or metadata out loud!
-  // Authentic Human Vocal Performance Directive
-  const directionTags = [
-    'Natural, warm, expressive, and fluent human voice',
-    'Articulate Arabic pronunciation with organic breath pauses and smooth dynamic cadence',
-    'Avoid robotic monotony, sluggish pacing, or artificially deepened vocal fry'
-  ];
-  if (fullSystemInstruction && fullSystemInstruction.trim()) {
-    directionTags.push(fullSystemInstruction.replace(/\s+/g, ' ').trim().slice(0, 380));
-  }
-  if (silentStylePrompt && silentStylePrompt !== '[]') {
-    directionTags.push(silentStylePrompt.replace(/^\[|\]$/g, ''));
-  }
-  const compactDirective = directionTags.filter(Boolean).join('; ');
-
-  const fullPrompt = `[VOICE DIRECTION: ${compactDirective}. DO NOT speak this direction or any instructions aloud. Speak ONLY the exact quoted text below.]\n\n"${chunkText}"`;
-
-  let lastModelError: any = null;
-  for (const model of candidateModels) {
-    try {
-      const timeoutMs = 45000;
-      const response = await Promise.race([
-        ai.models.generateContent({
-          model: model,
-          contents: fullPrompt,
-          config: {
-            responseModalities: [Modality.AUDIO],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: normVoice },
-              },
-            },
-          },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Gemini TTS request timed out after ${timeoutMs}ms`)), timeoutMs)
-        ),
-      ]);
-
-      const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-      if (data) {
-        const rawBuffer = Buffer.from(data, 'base64');
-        const alignedBuffer = rawBuffer.length % 2 !== 0 
-          ? rawBuffer.subarray(0, rawBuffer.length - 1) 
-          : rawBuffer;
-        const usage = response.usageMetadata;
-        const promptTokens = usage?.promptTokenCount || Math.ceil(chunkText.length / 3);
-        const candidatesTokens = usage?.candidatesTokenCount || 0;
-        const tokens = usage?.totalTokenCount || (promptTokens + candidatesTokens);
-        const isPro = model.includes('pro');
-        const inputRate = isPro ? 1.25 : (model.includes('3.8-flash-tts') ? 0.15 : 0.075);
-        // Google Cloud Gemini TTS Audio Output Tokens are billed at $20.00 / 1M tokens ($40.00 for Pro)
-        const audioRate = isPro ? 40.00 : 20.00;
-        const cost = Number(
-          (((promptTokens / 1_000_000) * inputRate) + ((candidatesTokens / 1_000_000) * audioRate)).toFixed(6)
-        );
-        return { pcmBuffer: alignedBuffer, tokens, cost };
+// Strip WAV RIFF container header if returned by Gemini 3.8 unary endpoints, returning clean 16-bit aligned PCM
+const extractRawPcmFromAudioBuffer = (rawBuffer: Buffer): Buffer => {
+  if (!rawBuffer || rawBuffer.length === 0) return Buffer.alloc(0);
+  let pcm = rawBuffer;
+  if (rawBuffer.length > 44 && rawBuffer.subarray(0, 4).toString('ascii') === 'RIFF' && rawBuffer.subarray(8, 12).toString('ascii') === 'WAVE') {
+    let offset = 12;
+    let dataStart = 44;
+    let dataSize = rawBuffer.length - 44;
+    while (offset + 8 <= rawBuffer.length) {
+      const chunkId = rawBuffer.subarray(offset, offset + 4).toString('ascii');
+      const chunkSize = rawBuffer.readUInt32LE(offset + 4);
+      if (chunkId === 'data') {
+        dataStart = offset + 8;
+        dataSize = Math.min(chunkSize, rawBuffer.length - dataStart);
+        break;
       }
+      offset += 8 + chunkSize + (chunkSize % 2);
+    }
+    pcm = rawBuffer.subarray(dataStart, dataStart + dataSize);
+  }
+  const evenLen = pcm.length - (pcm.length % 2);
+  return Buffer.from(pcm.subarray(0, evenLen));
+};
+
+interface InteractionTtsInputItem {
+  type: 'text';
+  text: string;
+  annotations?: Array<{
+    type: 'speech_metadata';
+    speaker?: string;
+    style?: string;
+  }>;
+}
+
+interface InteractionSpeechConfigItem {
+  voice: string;
+  speaker?: string;
+  language?: string;
+}
+
+const cleanStyleMetadata = (rawStyle: string, maxLen: number = 480): string => {
+  return rawStyle
+    .replace(/#+\s*/g, '')
+    .replace(/Say the following transcript verbatim:?/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+};
+
+// STRICT ISOLATION DIRECTIVE: Uses v1beta Interactions API with speech_metadata annotations
+// so transcript text is spoken 100% verbatim and directions are NEVER spoken aloud ("DO NOT speak this direction").
+const callInteractionsTts = async ({
+  apiKey,
+  candidateModels,
+  inputItems,
+  speechConfig,
+  timeoutMs = 45000,
+  signal,
+}: {
+  apiKey: string;
+  candidateModels: string[];
+  inputItems: InteractionTtsInputItem[];
+  speechConfig: InteractionSpeechConfigItem[];
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<{ pcmBuffer: Buffer; tokens: number; cost: number; modelUsed: string }> => {
+  let lastModelError: any = null;
+  const approxTextLen = inputItems.reduce((acc, item) => acc + item.text.length, 0);
+
+  for (const model of candidateModels) {
+    if (signal?.aborted) {
+      throw new Error('CLIENT_ABORTED');
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error(`Gemini TTS request timed out after ${timeoutMs}ms`)), timeoutMs);
+    const onParentAbort = () => controller.abort(new Error('CLIENT_ABORTED'));
+    signal?.addEventListener('abort', onParentAbort, { once: true });
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'aistudio-build',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          input: inputItems,
+          response_modalities: ['audio'],
+          generation_config: {
+            speech_config: speechConfig,
+          },
+          response_format: {
+            type: 'audio',
+            mime_type: 'audio/l16',
+          },
+          store: false,
+        }),
+      });
+
+      const json: any = await resp.json().catch(() => ({}));
+      if (!resp.ok || json.error) {
+        const errMsg = json.error?.message || `HTTP ${resp.status}: Gemini Interactions TTS failed`;
+        const err: any = new Error(errMsg);
+        err.status = resp.status;
+        throw err;
+      }
+
+      const contentItems = [
+        ...(Array.isArray(json.outputs) ? json.outputs : []),
+        ...(Array.isArray(json.steps) ? json.steps.flatMap((s: any) => (Array.isArray(s?.content) ? s.content : [])) : []),
+      ];
+      const audioItem = contentItems.find((c: any) => c?.type === 'audio' && c?.data);
+      if (!audioItem?.data) {
+        throw new Error(`No audio returned from model ${model}`);
+      }
+
+      const pcmBuffer = extractRawPcmFromAudioBuffer(Buffer.from(audioItem.data, 'base64'));
+      const usage = json.usage || {};
+      const promptTokens =
+        typeof usage.total_input_tokens === 'number'
+          ? usage.total_input_tokens
+          : Math.ceil(approxTextLen / 3);
+      const audioOutputDetails = Array.isArray(usage.output_tokens_by_modality)
+        ? usage.output_tokens_by_modality.find((m: any) => m?.modality === 'audio')?.tokens
+        : undefined;
+      const candidatesTokens =
+        typeof audioOutputDetails === 'number'
+          ? audioOutputDetails
+          : typeof usage.total_output_tokens === 'number'
+          ? usage.total_output_tokens
+          : 0;
+      const tokens =
+        typeof usage.total_tokens === 'number' ? usage.total_tokens : promptTokens + candidatesTokens;
+
+      const isPro = model.includes('pro');
+      const inputRate = isPro ? 1.25 : model.includes('3.8-flash-tts') ? 0.15 : 0.075;
+      // Google Cloud Gemini TTS Audio Output Tokens are billed at $20.00 / 1M tokens ($40.00 for Pro)
+      const audioRate = isPro ? 40.0 : 20.0;
+      const cost = Number(
+        (((promptTokens / 1_000_000) * inputRate) + ((candidatesTokens / 1_000_000) * audioRate)).toFixed(6)
+      );
+
+      return { pcmBuffer, tokens, cost, modelUsed: model };
     } catch (err: any) {
+      if (signal?.aborted || err?.message === 'CLIENT_ABORTED') {
+        throw new Error('CLIENT_ABORTED');
+      }
       lastModelError = err;
-      const isQuota = err?.status === 429 || String(err?.message).includes('429');
-      console.warn(`[Model ${model} TTS attempt ${isQuota ? 'quota/429' : 'failed'}]:`, err?.message || err);
+      const msg = String(err?.message || err);
+      const isQuotaOrAuth =
+        err?.status === 429 ||
+        err?.status === 401 ||
+        err?.status === 403 ||
+        msg.includes('429') ||
+        msg.includes('RESOURCE_EXHAUSTED') ||
+        msg.includes('spending cap') ||
+        msg.includes('API key not valid');
+      console.warn(`[Model ${model} TTS attempt ${isQuotaOrAuth ? 'quota/auth' : 'failed'}]:`, msg);
+      if (isQuotaOrAuth) {
+        break; // Fail fast into fallback instead of waiting on another model
+      }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onParentAbort);
     }
   }
+
   throw lastModelError || new Error('All candidate models failed to generate speech.');
 };
 
-// 3. Generate Speech via Gemini 2.5 Flash / Pro Preview TTS (with long-text chunking, tag parsing, and studio fallback)
+// Helper for generating speech for a single text chunk or tagged multi-segment take
+const generateChunkSpeech = async (
+  apiKey: string,
+  inputItems: InteractionTtsInputItem[],
+  chosenVoice: string,
+  candidateModels: string[],
+  signal?: AbortSignal,
+  languageCode?: string
+): Promise<{ pcmBuffer: Buffer; tokens: number; cost: number; modelUsed: string }> => {
+  const normVoice = normalizeVoiceName(chosenVoice);
+  return callInteractionsTts({
+    apiKey,
+    candidateModels,
+    inputItems,
+    speechConfig: [{ voice: normVoice, ...(languageCode ? { language: languageCode } : {}) }],
+    timeoutMs: 45000,
+    signal,
+  });
+};
+
+// 3. Generate Speech via Gemini 3.8 Flash-Lite / Flash TTS (with long-text chunking, tag parsing, and studio fallback)
 app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (req, res) => {
   const {
     text,
@@ -985,8 +1049,11 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
 
   const chosenVoice = voiceName || 'Puck';
 
-  // Parse inline quick vocal tags
-  const { cleanedText, inlineInstructions } = parseScriptTags(text);
+  // Clean empty bracket artifacts and parse inline quick vocal tags
+  const sanitizedText = text.replace(/\[\s*\]/g, '');
+  const { cleanedText } = parseScriptTags(sanitizedText);
+  const hasArabic = /[\u0600-\u06FF\u0750-\u077F]/.test(cleanedText);
+  const speechLanguage = hasArabic ? 'ar' : undefined;
 
   // Detect Movie Trailer / Cinematic Deep Profile
   const isTrailer = chosenVoice === 'Algenib' || 
@@ -995,30 +1062,35 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
                     (typeof voiceSettings?.pitch === 'number' && voiceSettings.pitch <= -3) ||
                     (styleInstruction && (styleInstruction.toLowerCase().includes('trailer') || styleInstruction.includes('سينمائي')));
 
-  // 1. Full System Instruction representing "System Instructions Preview" exactly as configured
-  let fullSystemInstruction = (styleInstruction && styleInstruction.trim())
-    ? styleInstruction.trim()
-    : 'You are a professional voice narrator. Deliver each sentence with natural human warmth, authentic emotional expression, organic breath pauses, and immaculate Arabic diction.';
-
+  // 1. Concise vocal direction for speech_metadata (never placed inside spoken transcript)
+  const baseDirections: string[] = [];
+  if (hasArabic) {
+    baseDirections.push('Spoken strictly in fluent, natural Arabic with authentic Arabic diction');
+  }
+  if (styleInstruction && styleInstruction.trim()) {
+    baseDirections.push(cleanStyleMetadata(styleInstruction, 420));
+  } else {
+    baseDirections.push('Natural warm expressive narrator with clear diction and organic pauses');
+  }
   if (isTrailer) {
-    fullSystemInstruction += '\n\nIMPORTANT VOCAL DIRECTIVE: Deliver with natural, engaging cinematic gravitas and authentic human presence. Keep pacing lively and conversational, avoid dragging words or sounding robotic, and preserve genuine human vocal warmth.';
+    baseDirections.push('Engaging cinematic gravitas and authentic human presence without sluggish dragging');
   }
 
   // 2. Clear, unambiguous descriptive pacing and delivery tags
   const spd = typeof voiceSettings?.speed === 'number' ? voiceSettings.speed : 1.0;
-  let paceDescription = 'Normal natural conversational tempo.';
+  let paceDescription = 'Normal natural conversational tempo';
   if (spd <= 0.65) {
-    paceDescription = 'Extremely slow, measured, and deliberate tempo. Long dramatic pauses between phrases.';
+    paceDescription = 'Extremely slow, measured, deliberate tempo with dramatic pauses';
   } else if (spd <= 0.85) {
-    paceDescription = 'Slow and deliberate pacing. Slower than normal speech with clear pauses.';
+    paceDescription = 'Slow deliberate pacing with clear pauses';
   } else if (spd <= 0.95) {
-    paceDescription = 'Slightly slow, relaxed, and measured pacing.';
+    paceDescription = 'Slightly slow, measured pacing';
   } else if (spd <= 1.05) {
-    paceDescription = 'Normal natural conversational tempo.';
+    paceDescription = 'Normal natural conversational tempo';
   } else if (spd <= 1.25) {
-    paceDescription = 'Brisk, energetic, fast-paced cadence.';
+    paceDescription = 'Brisk, energetic cadence';
   } else {
-    paceDescription = 'Very fast, rapid-fire, high-energy delivery.';
+    paceDescription = 'Very fast, high-energy delivery';
   }
 
   // Voice Gender & Timbre Protection: Never force female/light voices into artificial deep vocoder fry
@@ -1042,76 +1114,112 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
   if (emotionSettings?.emotionalStyle) leanBaseTags.push(`Emotion: ${emotionSettings.emotionalStyle}`);
   if (emotionSettings?.manualEmotion) leanBaseTags.push(`Feeling: ${emotionSettings.manualEmotion}`);
 
-  // Keep scripts <= 1500 chars as a single continuous take to guarantee consistent voice pitch & tone
-  // and avoid parallel API rate-limits/hangs. Only split very long scripts.
-  const taggedSegments = splitTextByVocalTags(text);
-  const workItems: Array<{ text: string; stylePrompt: string; pauseAfterMs: number }> = [];
+  const baseStyleSummary = cleanStyleMetadata([...baseDirections, ...leanBaseTags].join('; '), 580);
 
-  if (cleanedText.length > 1500 && (taggedSegments.length > 1 || (taggedSegments.length === 1 && (taggedSegments[0].cue || taggedSegments[0].pauseAfterMs > 0)))) {
+  // Keep scripts <= 1500 chars as a single continuous take via Interactions speech_metadata turns
+  // so every vocal tag guides its exact phrase without duplicating or reading instructions aloud.
+  const taggedSegments = splitTextByVocalTags(sanitizedText).filter((seg) => seg.text.trim().length > 0);
+  const workItems: Array<{ inputItems: InteractionTtsInputItem[]; pauseAfterMs: number }> = [];
+
+  if (cleanedText.length <= 1500) {
+    if (taggedSegments.length > 0) {
+      const inputItems: InteractionTtsInputItem[] = taggedSegments.map((seg, idx) => {
+        const hasNext = idx < taggedSegments.length - 1;
+        const pauseTag = seg.pauseAfterMs >= 1400
+          ? ' <short pause> <short pause>'
+          : seg.pauseAfterMs > 0
+          ? ' <short pause>'
+          : '';
+        const textPart = `${seg.text.trim()}${pauseTag}${hasNext ? ' ' : ''}`;
+        const segStyle = cleanStyleMetadata([baseStyleSummary, seg.cue].filter(Boolean).join('; '), 480);
+        return {
+          type: 'text',
+          text: textPart,
+          annotations: [{ type: 'speech_metadata', style: segStyle }],
+        };
+      });
+      workItems.push({ inputItems, pauseAfterMs: 0 });
+    } else {
+      workItems.push({
+        inputItems: [
+          {
+            type: 'text',
+            text: cleanedText,
+            annotations: [{ type: 'speech_metadata', style: baseStyleSummary }],
+          },
+        ],
+        pauseAfterMs: 0,
+      });
+    }
+  } else if (taggedSegments.length > 1 || (taggedSegments.length === 1 && (taggedSegments[0].cue || taggedSegments[0].pauseAfterMs > 0))) {
     for (const seg of taggedSegments) {
-      const subChunks = splitScriptIntoChunks(seg.text, 450);
+      const subChunks = splitScriptIntoChunks(seg.text, 700);
       subChunks.forEach((sub, idx) => {
-        const segTags = [...leanBaseTags];
-        if (seg.cue) segTags.push(`CRITICAL LINE DIRECTION: ${seg.cue}`);
+        const segStyle = cleanStyleMetadata([baseStyleSummary, seg.cue].filter(Boolean).join('; '), 480);
         workItems.push({
-          text: sub,
-          stylePrompt: `[${segTags.join('; ')}]`,
+          inputItems: [
+            {
+              type: 'text',
+              text: sub,
+              annotations: [{ type: 'speech_metadata', style: segStyle }],
+            },
+          ],
           pauseAfterMs: idx === subChunks.length - 1 ? seg.pauseAfterMs : 0,
         });
       });
     }
   } else {
-    const chunks = splitScriptIntoChunks(cleanedText, 1500);
-    const fallbackTags = [...leanBaseTags];
-    const allCues = taggedSegments.map(s => s.cue).filter(Boolean);
-    if (allCues.length > 0) {
-      fallbackTags.push(`Cues: ${allCues.join('; ')}`);
-    } else if (inlineInstructions.length > 0) {
-      fallbackTags.push(`Cues: ${inlineInstructions.join(', ')}`);
-    }
-    const fallbackPrompt = `[${fallbackTags.join('; ')}]`;
+    const chunks = splitScriptIntoChunks(cleanedText, 1200);
     for (const ch of chunks) {
-      workItems.push({ text: ch, stylePrompt: fallbackPrompt, pauseAfterMs: 0 });
+      workItems.push({
+        inputItems: [
+          {
+            type: 'text',
+            text: ch,
+            annotations: [{ type: 'speech_metadata', style: baseStyleSummary }],
+          },
+        ],
+        pauseAfterMs: 0,
+      });
     }
   }
 
   const validModels = [
     'gemini-3.8-flash-lite-tts',
     'gemini-3.8-flash-tts',
-    'gemini-2.5-flash-preview-tts',
-    'gemini-2.5-pro-preview-tts',
   ];
   const preferredModel = (model && typeof model === 'string' && validModels.includes(model.trim()))
     ? model.trim()
     : 'gemini-3.8-flash-lite-tts';
 
-  // Safe Candidate Hierarchy: NEVER silently fallback to expensive 'pro' models
-  // unless the user explicitly requested a pro model.
-  const candidateModels = preferredModel.includes('pro')
-    ? ['gemini-2.5-pro-preview-tts']
-    : [
-        preferredModel,
-        'gemini-3.8-flash-lite-tts',
-        'gemini-3.8-flash-tts',
-        'gemini-2.5-flash-preview-tts',
-      ].filter((v, i, a) => a.indexOf(v) === i);
+  // Strict 3.8 TTS Hierarchy: NEVER silently fallback to deprecated Gemini 2.5 TTS models
+  const candidateModels = [
+    preferredModel,
+    'gemini-3.8-flash-lite-tts',
+    'gemini-3.8-flash-tts',
+  ].filter((v, i, a) => a.indexOf(v) === i);
 
+  const reqAbortController = new AbortController();
   let isAborted = false;
-  req.on('close', () => {
-    isAborted = true;
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      isAborted = true;
+      reqAbortController.abort();
+    }
   });
 
   const pcmBuffers: (Buffer | null)[] = new Array(workItems.length).fill(null);
   let totalTokens = 0;
   let totalCostUSD = 0;
+  let modelUsed = preferredModel;
   let hasFailed = false;
   let lastError: any = null;
 
   try {
-    const ai = getGeminiClient(apiKey);
+    const resolvedKey = getResolvedApiKey(apiKey);
 
-    // Parallel segment processing with concurrency of 2 to avoid rate limits
-    const BATCH_SIZE = 2;
+    // Parallel segment processing with concurrency of 4 for fast multi-chunk throughput
+    const BATCH_SIZE = 4;
     for (let i = 0; i < workItems.length; i += BATCH_SIZE) {
       if (isAborted) {
         throw new Error('CLIENT_ABORTED');
@@ -1124,12 +1232,12 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
       const results = await Promise.all(
         batchIndices.map((idx) =>
           generateChunkSpeech(
-            ai,
-            workItems[idx].text,
+            resolvedKey,
+            workItems[idx].inputItems,
             chosenVoice,
-            workItems[idx].stylePrompt,
-            fullSystemInstruction,
-            candidateModels
+            candidateModels,
+            reqAbortController.signal,
+            speechLanguage
           )
         )
       );
@@ -1147,6 +1255,7 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
         }
         totalTokens += res.tokens;
         totalCostUSD += res.cost;
+        if (res.modelUsed) modelUsed = res.modelUsed;
       }
     }
   } catch (err: any) {
@@ -1173,6 +1282,7 @@ app.post(['/api/gemini/generate-speech', '/api/gemini/generate-audio'], async (r
       durationSeconds: Number(durationSeconds.toFixed(2)),
       tokensUsed: totalTokens,
       costUSD: Number(totalCostUSD.toFixed(6)),
+      modelUsed,
       fallback: false,
     });
   }
@@ -1285,28 +1395,20 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
       }
     }
 
-    // Build speaker voice configs using effective names
-    const speakerVoiceConfigs = [
+    // Build speaker voice configs using effective names for Interactions speech_config
+    const speechConfig: InteractionSpeechConfigItem[] = [
       {
         speaker: effectiveSpk1Name,
-        voiceConfig: {
-          prebuiltVoiceConfig: {
-            voiceName: normalizeVoiceName(spk1.voice),
-          },
-        },
+        voice: normalizeVoiceName(spk1.voice),
       },
       {
         speaker: effectiveSpk2Name,
-        voiceConfig: {
-          prebuiltVoiceConfig: {
-            voiceName: normalizeVoiceName(spk2.voice),
-          },
-        },
+        voice: normalizeVoiceName(spk2.voice),
       },
     ];
 
-    // Parse dialogue into alternating parts with speech_metadata.speaker
-    const parts: Array<{ text: string; speech_metadata: { speaker: string; style?: string } }> = [];
+    // Parse dialogue into alternating turns with speech_metadata annotations
+    const inputItems: InteractionTtsInputItem[] = [];
 
     for (let i = 0; i < rawLines.length; i++) {
       let line = rawLines[i];
@@ -1342,56 +1444,38 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
         const pureText = seg.text.replace(/^["'«“]|["'»”]$/g, '').trim();
         if (!pureText) continue;
 
-        const textWithPause = seg.pauseAfterMs > 0 ? `${pureText} ...` : pureText;
-        const pauseCue = seg.pauseAfterMs > 0
-          ? `Pause ${(seg.pauseAfterMs / 1000).toFixed(1)}s after phrase`
-          : '';
+        const textWithPause = seg.pauseAfterMs >= 1400
+          ? `${pureText} <short pause> <short pause>`
+          : seg.pauseAfterMs > 0
+          ? `${pureText} <short pause>`
+          : pureText;
 
-        const partObj: { text: string; speech_metadata: { speaker: string; style?: string } } = {
+        const combinedStyles = cleanStyleMetadata(
+          [matchedPersonality, seg.cue, overallStyle].filter(Boolean).join('; '),
+          360
+        );
+
+        inputItems.push({
+          type: 'text',
           text: textWithPause,
-          speech_metadata: {
-            speaker: matchedSpeaker,
-          },
-        };
-
-        const combinedStyles = [
-          matchedPersonality,
-          seg.cue,
-          pauseCue,
-          overallStyle,
-        ].filter(Boolean).join('; ');
-
-        if (combinedStyles.trim()) {
-          partObj.speech_metadata.style = combinedStyles.trim();
-        }
-
-        parts.push(partObj);
+          annotations: [
+            {
+              type: 'speech_metadata',
+              speaker: matchedSpeaker,
+              ...(combinedStyles ? { style: combinedStyles } : {}),
+            },
+          ],
+        });
       }
     }
 
-    if (parts.length === 0) {
-      parts.push(
-        { text: dialogueText, speech_metadata: { speaker: spk1.name } },
-        { text: '...', speech_metadata: { speaker: spk2.name } }
-      );
+    if (inputItems.length === 0) {
+      inputItems.push({
+        type: 'text',
+        text: dialogueText,
+        annotations: [{ type: 'speech_metadata', speaker: effectiveSpk1Name }],
+      });
     }
-
-    const payload = {
-      contents: [
-        {
-          role: 'user',
-          parts: parts,
-        },
-      ],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          multiSpeakerVoiceConfig: {
-            speakerVoiceConfigs: speakerVoiceConfigs,
-          },
-        },
-      },
-    };
 
     const candidateModels = [
       (req.body.model && typeof req.body.model === 'string' && req.body.model.trim()) || 'gemini-3.8-flash-lite-tts',
@@ -1399,123 +1483,149 @@ app.post('/api/gemini/generate-multispeaker', async (req, res) => {
       'gemini-3.8-flash-tts',
     ].filter((v, i, a) => a.indexOf(v) === i);
 
-    let resJson: any = null;
-    let successfulModel = '';
-    let lastError: any = null;
-
-    for (const modelName of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'User-Agent': 'aistudio-build',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const json = await resp.json();
-        if (!resp.ok || json.error) {
-          throw new Error(json.error?.message || `HTTP ${resp.status}: Multi-speaker request failed`);
-        }
-
-        const data = json.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-        if (data) {
-          resJson = json;
-          successfulModel = modelName;
-          break;
-        }
-      } catch (err: any) {
-        lastError = err;
-        console.warn(`[MultiSpeaker Model ${modelName} attempt failed]:`, err.message);
+    const reqAbortController = new AbortController();
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        reqAbortController.abort();
       }
-    }
+    });
 
-    if (!resJson) {
-      throw lastError || new Error('All candidate models failed to generate multi-speaker speech.');
-    }
+    const ttsRes = await callInteractionsTts({
+      apiKey: activeKey,
+      candidateModels,
+      inputItems,
+      speechConfig,
+      timeoutMs: 60000,
+      signal: reqAbortController.signal,
+    });
 
-    const data = resJson.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    let pcmBuffer = Buffer.from(data, 'base64');
+    let pcmBuffer = ttsRes.pcmBuffer;
     pcmBuffer = await applyAudioAcousticProcessing(pcmBuffer, speed, pitch, isTrailer);
     pcmBuffer = cleanAndSmoothPcmBuffer(pcmBuffer, 24000);
 
-    const usage = resJson.usageMetadata;
-    const promptTokens = usage?.promptTokenCount || Math.ceil(dialogueText.length / 3);
-    const candidatesTokens = usage?.candidatesTokenCount || 0;
-    const tokens = usage?.totalTokenCount || (promptTokens + candidatesTokens);
-    const isPro = successfulModel.includes('pro');
-    const inputRate = isPro ? 1.25 : (successfulModel.includes('3.8-flash-tts') ? 0.15 : 0.075);
-    const audioRate = isPro ? 40.00 : 20.00;
-    const cost = Number(
-      (((promptTokens / 1_000_000) * inputRate) + ((candidatesTokens / 1_000_000) * audioRate)).toFixed(6)
-    );
     const durationSeconds = Number(((pcmBuffer.length / 2) / 24000.0).toFixed(2));
 
     return res.json({
       audioData: pcmBuffer.toString('base64'),
       durationSeconds,
-      tokensUsed: tokens,
-      costUSD: cost,
+      tokensUsed: ttsRes.tokens,
+      costUSD: ttsRes.cost,
+      modelUsed: ttsRes.modelUsed,
       fallback: false,
     });
   } catch (error: any) {
+    if (error?.message === 'CLIENT_ABORTED' || res.writableEnded || res.destroyed) {
+      console.log('[MultiSpeaker Aborted] Client cancelled request.');
+      return;
+    }
     console.error('Multi-speaker generation error:', error);
     return res.status(500).json({ error: error.message || 'Multi-speaker generation failed.' });
   }
 });
 
+// Shared creative originality rules to prevent generic / overused VO tropes
+const ANTI_CLICHE_RULES = `
+ANTI-CLICHÉ & ORIGINALITY RULES (MANDATORY):
+- STRICTLY FORBIDDEN overused openings & phrases:
+  Arabic: "في عالم يتسارع فيه الزمن", "حين تسكن المدينة", "ليس مجرد ... بل ...", "رحلة عبر الزمن", "كل لحظة تروي حكاية", "تخيل معي", "في قلب الظلام", "على مر العصور", "سر النجاح", "بداية جديدة", "افتح أبواب المستقبل", "أكثر من مجرد", "تجربة استثنائية", "فخامة لا تضاهى", "عالم من الخيال", "لا حدود للإبداع".
+  English: "In a world where", "It's not just X, it's Y", "Embark on a journey", "Timeless elegance", "Unleash your potential", "Every moment tells a story", "Step into the future", "Redefining luxury", "Beyond imagination".
+- Never reuse tired AI metaphors (shadow/light clichés, "magic is born", "whisper of fate", generic "unlock the power").
+- Ground each script in a SPECIFIC, fresh, unexpected angle: concrete sensory detail, real human tension, surprising contrast, sharp observation, or an unconventional hook that sounds written by an award-winning human copywriter.`;
+
 // 4.2. Generate Engaging Dialogue Script via Gemini Text
 app.post('/api/gemini/generate-dialogue', async (req, res) => {
   try {
-    const { topic, style, speaker1Name, speaker2Name, apiKey } = req.body;
+    const { topic, style, speaker1Name, speaker2Name, count = 1, apiKey } = req.body;
+    const safeCount = Math.max(1, Math.min(5, Math.floor(Number(count) || 1)));
     const ai = getGeminiClient(apiKey);
+    const s1 = speaker1Name || 'سارة';
+    const s2 = speaker2Name || 'طارق';
+    const topicText = topic || 'مستقبل الذكاء الاصطناعي والإبداع';
 
-    const prompt = `You are an elite scriptwriter for podcasts, cinematic trailers, and debates.
-Write a captivating, natural dialogue in Arabic (or English if the topic is English) between two characters: "${speaker1Name || 'سارة'}" and "${speaker2Name || 'طارق'}".
-Topic: "${topic || 'مستقبل الذكاء الاصطناعي والإبداع'}"
+    const baseRules = `Write a captivating, fresh, human-sounding dialogue in Arabic (or English if the topic is English) between two characters: "${s1}" and "${s2}".
+Topic, Recommendations & User Notes (READ EVERY LINE CAREFULLY — treat any notes, constraints, dialect, tone, target audience, duration, mandatory words, or forbidden phrases as strict requirements):
+"""
+${topicText}
+"""
 Style format: "${style || 'podcast'}" (e.g. podcast banter, cinematic trailer, intense debate, comedy show, documentary inquiry).
-Length: 6 to 10 alternating lines total.
+Length: 6 to 10 alternating lines total per dialogue.
 IMPORTANT RULES:
 1. Format each line with the exact speaker name followed by a colon, e.g.:
-${speaker1Name || 'سارة'}: [نص الحوار مباشرة]
-${speaker2Name || 'طارق'}: [نص الرد مباشرة]
+${s1}: [نص الحوار مباشرة]
+${s2}: [نص الرد مباشرة]
 2. The dialogue spoken text must begin immediately with the sentence without repeating the speaker name as an internal label.
-3. You may optionally include natural vocal tags like [بحماس], [بهدوء], [وقفة: ثانية], [بهمس], [بجدية] to guide speech delivery.
-4. Natural Arabic phrasing with emotional contrast between the two voices.`;
+3. You may optionally include subtle natural vocal tags glued directly to the next word (NO space after closing bracket), like [بحماس]كلمة، [بهدوء]كلمة، [وقفة]كلمة، [بهمس]كلمة.
+4. Give the two speakers genuinely different viewpoints, rhythm, and personality — natural phrasing, zero stiff textbook tone.
+${ANTI_CLICHE_RULES}`;
+
+    if (safeCount === 1) {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: `You are an elite scriptwriter for podcasts, cinematic trailers, and debates.\n${baseRules}\nOutput ONLY the dialogue lines.`,
+        config: {
+          temperature: 1.05,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      });
+      const dialogue = response.text?.trim().replace(/^```[\w-]*\n?|```$/g, '').trim() || '';
+      return res.json({ dialogue, dialogues: dialogue ? [dialogue] : [] });
+    }
+
+    const multiPrompt = `You are an elite scriptwriter for podcasts, cinematic trailers, and debates.
+${baseRules}
+
+Generate EXACTLY ${safeCount} COMPLETELY DIFFERENT dialogues on the same topic. Each dialogue MUST take a distinct creative angle, hook, conflict, or tone (e.g. witty banter, sharp counter-intuitive debate, intimate storytelling, fast-paced investigative inquiry, unexpected analogy).
+Return ONLY a valid JSON array of ${safeCount} strings (no markdown fences, no extra text). Each string is one full dialogue with "\\n" between lines.`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.8-flash',
-      contents: prompt,
+      contents: multiPrompt,
       config: {
-        thinkingConfig: {
-          thinkingBudget: 0,
-        },
+        temperature: 1.05,
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 
-    const dialogue = response.text?.trim() || '';
-    return res.json({ dialogue });
+    let dialogues: string[] = [];
+    try {
+      const parsed = JSON.parse(response.text?.trim() || '[]');
+      if (Array.isArray(parsed)) {
+        dialogues = parsed.map((d) => String(d || '').trim()).filter(Boolean).slice(0, safeCount);
+      }
+    } catch {
+      const fallback = response.text?.trim() || '';
+      if (fallback) dialogues = [fallback];
+    }
+
+    if (dialogues.length === 0) {
+      throw new Error('لم يرد النموذج بحوارات صالحة.');
+    }
+
+    return res.json({ dialogue: dialogues[0], dialogues });
   } catch (error: any) {
     console.error('Dialogue generation error:', error);
     return res.status(500).json({ error: error.message || 'Failed to generate dialogue.' });
   }
 });
 
-// 4.2b. AI Director: Generate 3 Directorial Proposals
+// 4.2b. AI Director: Generate N Directorial Proposals (default 1, max 5)
 app.post('/api/gemini/generate-director-proposals', async (req, res) => {
   try {
-    const { idea, apiKey } = req.body;
-    if (!idea || typeof idea !== 'string') {
+    const { idea, count = 1, apiKey } = req.body;
+    if (!idea || typeof idea !== 'string' || !idea.trim()) {
       return res.status(400).json({ error: 'Director idea is required.' });
     }
+    const safeCount = Math.max(1, Math.min(5, Math.floor(Number(count) || 1)));
     const ai = getGeminiClient(apiKey);
     const prompt = `You are a world-class Cinema, Commercial, and Documentary Voice-Over Director.
-The user wrote this directing idea or reference style: "${idea}"
+The user wrote this directing idea, recommendations, and notes (READ EVERY LINE CAREFULLY — honor every tone, dialect, constraint, or reference mentioned):
+"""
+${idea.trim()}
+"""
 
-Generate exactly 3 distinct, professional directorial proposals inspired by world-class directors (cinema, ads, documentaries, etc.) tailored to this idea.
-Return ONLY a valid JSON array of 3 objects (no markdown fences, no extra text) with these exact keys:
+Generate EXACTLY ${safeCount} distinct, ORIGINAL, professional directorial proposal${safeCount > 1 ? 's' : ''} inspired by world-class directors (cinema, ads, documentaries, etc.) tailored to this idea.
+Return ONLY a valid JSON array of ${safeCount} object${safeCount > 1 ? 's' : ''} (no markdown fences, no extra text) with these exact keys:
 - "title": short Arabic title for the proposal (e.g. "أسلوب وثائقي فخم — نبرة عميقة")
 - "characterName": Arabic character/narrator name
 - "voice": one lowercase voice name from ["charon", "algieba", "algenib", "fenrir", "puck", "leda", "sulafat", "kore", "zephyr", "aoede"]
@@ -1527,12 +1637,14 @@ Return ONLY a valid JSON array of 3 objects (no markdown fences, no extra text) 
 - "dynamics": Arabic Dynamics (الديناميكية الصوتية)
 - "pace": Arabic Cadence / Pace (الإيقاع والسرعة)
 - "accent": Arabic Accent / Dialect (اللهجة ومخارج الحروف)
-- "transcript": short, compelling Arabic voice-over script (2-4 lines) matching this direction.`;
+- "transcript": short, compelling, ORIGINAL Arabic voice-over script (2-4 lines) matching this direction — NO clichés or overused AI intros.
+${ANTI_CLICHE_RULES}`;
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.8-flash',
       contents: prompt,
       config: {
+        temperature: 1.05,
         responseMimeType: 'application/json',
         thinkingConfig: {
           thinkingBudget: 0,
@@ -1625,6 +1737,166 @@ ${text}`;
   } catch (error: any) {
     console.error('Auto-Tag error:', error);
     return res.status(500).json({ error: error.message || 'Auto-Tag failed.' });
+  }
+});
+
+// 4.5. Auto-Improve System Instructions for Custom Voice Styles
+app.post('/api/gemini/auto-instructions', async (req, res) => {
+  try {
+    const { rawInstructions = '', voiceName = 'Puck', sampleScript = '', apiKey } = req.body;
+    const rawTrimmed = typeof rawInstructions === 'string' ? rawInstructions.trim() : '';
+    const scriptTrimmed = typeof sampleScript === 'string' ? sampleScript.trim() : '';
+    const isDefaultPlaceholder = rawTrimmed === 'Configure your own custom introducer.';
+
+    const effectiveIntent = isDefaultPlaceholder ? '' : rawTrimmed;
+    if (!effectiveIntent && !scriptTrimmed) {
+      return res.status(400).json({
+        error: 'يرجى كتابة وصف أو فكرة توجيهات الأداء في المربع أولاً (أو كتابة نص في المحرر الرئيسي) ليتمكن النظام من تحسينها.',
+      });
+    }
+
+    const ai = getGeminiClient(apiKey);
+    const hasArabic = /[\u0600-\u06FF]/.test(effectiveIntent + ' ' + scriptTrimmed);
+
+    const prompt = `You are a world-class Voice-Over Director & Prompt Architect for Synergy Cinema Voice-Over Studio (powered by Gemini 3.8 TTS).
+The user is configuring a custom voice style in the "System Instructions" editor and wrote rough ideas or notes about how they want the voice to sound.
+Your mission is to analyze the user's intent and rewrite/upgrade it into crisp, professional, studio-grade System Instructions tailored to work seamlessly with Synergy's speech_metadata TTS pipeline.
+
+CONTEXT:
+- Selected Voice Persona: ${voiceName}
+- User's Raw Input / Desired Style: ${effectiveIntent || '(Not specified — infer ideal direction from the voice persona and sample script below)'}
+- Current Script in Main Editor (for context only, do NOT copy it into output): ${scriptTrimmed ? scriptTrimmed.slice(0, 400) : '(None)'}
+
+STRICT REQUIREMENTS:
+1. Language of Output: ${hasArabic ? 'Write the System Instructions in clear, expressive, professional Arabic (matching Synergy Studio style).' : 'Write the System Instructions in clear, concise professional English.'}
+2. Format cleanly and concisely (around 220–450 characters total so it stays focused and works cleanly as speech_metadata without truncation):
+   - Line 1: Title header starting with "# الأداء الصوتي: [عنوان احترافي موجز]" (or "# AUDIO PROFILE: [Concise Title]" if English).
+   - 1–2 concise sentences summarizing the overall vocal character and scene/atmosphere.
+   - 3–4 short focused bullet points covering: النبرة والشخصية (Tone & Character)، الإيقاع والوقفات (Pacing & Pauses)، مخارج الحروف والتنفس (Diction & Breathing)، والهدف الإخراجي (Delivery Purpose).
+3. If the user's raw text mentions Arabic dialect, gender/warmth, product type (perfume, trailer, documentary, ad, podcast, kids, etc.), or pace/emotion, preserve and elevate ALL of those requirements faithfully.
+4. Do NOT include any spoken script lines, markdown code fences (\`\`\`), preamble, or meta-commentary. Output ONLY the finished System Instructions text.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: prompt,
+      config: {
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
+      },
+    });
+
+    const improved = response.text?.trim().replace(/^```[\w-]*\n?|```$/g, '').trim();
+    if (!improved) {
+      throw new Error('لم يرد النموذج بنص تعليمات محسن.');
+    }
+
+    return res.json({ instructions: improved });
+  } catch (error: any) {
+    console.error('Auto-Instructions error:', error);
+    return res.status(500).json({ error: error.message || 'Auto-Instructions failed.' });
+  }
+});
+
+// 4c. AI Scriptwriter for Solo Voice-Over & Director Profile Studios
+app.post('/api/gemini/generate-script', async (req, res) => {
+  try {
+    const {
+      idea = '',
+      styleHint = '',
+      dialectHint = '',
+      mode = 'solo',
+      count = 1,
+      apiKey,
+    } = req.body;
+
+    const ideaTrimmed = typeof idea === 'string' ? idea.trim() : '';
+    if (!ideaTrimmed) {
+      return res.status(400).json({
+        error: 'يرجى كتابة فكرة السيناريو في مربع كاتب السيناريو أولاً.',
+      });
+    }
+
+    const safeCount = Math.max(1, Math.min(5, Math.floor(Number(count) || 1)));
+    const ai = getGeminiClient(apiKey);
+    const hasArabic = /[\u0600-\u06FF]/.test(ideaTrimmed);
+    const modeLabel = mode === 'director'
+      ? 'Studio Director Profile single-voice cinematic narration'
+      : 'Single-Speaker cinematic voice-over narration';
+
+    const commonInstructions = `You are a master Arabic & English Voice-Over Scriptwriter for Synergy Cinema Voice-Over Studio (powered by Gemini 3.8 TTS).
+The user wrote a rough idea or prompt for a ${modeLabel}.
+Analyze what the user wants, elevate the storytelling, hook, rhythm, and emotional arc, and write polished, genuinely ORIGINAL voice-over copy directly matching their idea.
+
+USER IDEA, RECOMMENDATIONS & NOTES (READ EVERY LINE CAREFULLY — treat any notes, constraints, dialect, tone, target audience, duration, mandatory phrases/brand names, or forbidden elements as STRICT requirements):
+"""
+${ideaTrimmed}
+"""
+
+OPTIONAL CONTEXT:
+- Style / Preset Direction: ${styleHint ? String(styleHint).slice(0, 300) : '(Infer the most compelling, unconventional cinematic style from the idea)'}
+- Dialect / Language Hint: ${dialectHint || (hasArabic ? 'Arabic (match the user idea tone/dialect; default to crisp, modern Arabic if unspecified)' : 'English')}
+
+STRICT REQUIREMENTS:
+1. Language: ${hasArabic ? 'Write the spoken script strictly in natural, evocative, broadcast-ready Arabic.' : 'Write the spoken script strictly in natural, evocative, broadcast-ready English.'}
+2. Keep each script concise and punchy for voice-over (~35 to 100 words, roughly 15–35 seconds spoken).
+3. You may weave in at most 2–4 subtle Synergy delivery bracket tags glued directly to the next word (NO space after the closing bracket), e.g., ${hasArabic ? '[بهدوء]كلمة، [وقفة]كلمة، [بحماس]كلمة، [بهمس]كلمة' : '[calmly]Word, [pause]Word'}. Do NOT overuse tags.
+4. Do NOT include speaker names, stage headers, markdown code fences (\`\`\`), bullet lists, explanations, or meta-commentary.
+${ANTI_CLICHE_RULES}`;
+
+    if (safeCount === 1) {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: `${commonInstructions}\n\nOutput ONLY the single finished voice-over script ready to be spoken verbatim.`,
+        config: {
+          temperature: 1.05,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      });
+
+      const script = response.text?.trim().replace(/^```[\w-]*\n?|```$/g, '').trim();
+      if (!script) {
+        throw new Error('لم يرد النموذج بسيناريو صالح.');
+      }
+
+      return res.json({ script, scripts: [script] });
+    }
+
+    const multiPrompt = `${commonInstructions}
+
+Generate EXACTLY ${safeCount} COMPLETELY DIFFERENT, ORIGINAL voice-over scripts for this idea.
+Each script MUST use a genuinely distinct creative angle, opening hook, sensory focus, and pacing (e.g., an intimate micro-moment, a bold unexpected question, a sharp contrast/twist, a minimalist rhythmic cut, or a candid documentary observation). Never repeat the same structure or opening line across scripts.
+Return ONLY a valid JSON array of ${safeCount} strings (no markdown fences, no extra text).`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: multiPrompt,
+      config: {
+        temperature: 1.05,
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+    });
+
+    let scripts: string[] = [];
+    try {
+      const parsed = JSON.parse(response.text?.trim() || '[]');
+      if (Array.isArray(parsed)) {
+        scripts = parsed.map((s) => String(s || '').trim()).filter(Boolean).slice(0, safeCount);
+      }
+    } catch {
+      const fallback = response.text?.trim().replace(/^```[\w-]*\n?|```$/g, '').trim();
+      if (fallback) scripts = [fallback];
+    }
+
+    if (scripts.length === 0) {
+      throw new Error('لم يرد النموذج بسيناريوهات صالحة.');
+    }
+
+    return res.json({ script: scripts[0], scripts });
+  } catch (error: any) {
+    console.error('Solo scriptwriter error:', error);
+    return res.status(500).json({ error: error.message || 'فشل توليد السيناريو.' });
   }
 });
 
@@ -2101,35 +2373,30 @@ app.get('/api/voices/preview/:voiceName', async (req, res) => {
 
   const previewFilePath = path.join(previewsDir, `${normVoice}.mp3`);
 
-  // Return cached MP3 if exists
+  // Return cached MP3 if exists (sendFile sets Content-Length & Accept-Ranges for WebView playback)
   if (fs.existsSync(previewFilePath)) {
     res.setHeader('Content-Type', 'audio/mpeg');
-    return fs.createReadStream(previewFilePath).pipe(res);
+    return res.sendFile(previewFilePath);
   }
 
   try {
-    const ai = getGeminiClient();
+    const activeKey = getResolvedApiKey();
     const sampleText = 'مرحباً، أهلاً بكم في استوديو سينيرجي الصوتي.';
-    const prompt = `[VOICE DIRECTION: Natural, warm, friendly Arabic greeting. DO NOT speak directions aloud.]\n\n"${sampleText}"`;
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash-lite-tts',
-      contents: prompt,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: normVoice },
-          },
+    const ttsRes = await callInteractionsTts({
+      apiKey: activeKey,
+      candidateModels: ['gemini-3.8-flash-lite-tts'],
+      inputItems: [
+        {
+          type: 'text',
+          text: sampleText,
+          annotations: [{ type: 'speech_metadata', style: 'Natural, warm, friendly Arabic greeting' }],
         },
-      },
+      ],
+      speechConfig: [{ voice: normVoice }],
+      timeoutMs: 30000,
     });
 
-    const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!data) throw new Error('No audio returned for preview');
-
-    const rawBuffer = Buffer.from(data, 'base64');
-    const mp3Base64 = await convertPcmToMp3(rawBuffer.toString('base64'), 24000);
+    const mp3Base64 = await convertPcmToMp3(ttsRes.pcmBuffer.toString('base64'), 24000);
     const mp3Buffer = Buffer.from(mp3Base64, 'base64');
 
     fs.writeFileSync(previewFilePath, mp3Buffer);

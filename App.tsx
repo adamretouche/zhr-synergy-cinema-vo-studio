@@ -9,12 +9,13 @@ import { StyleSelector } from './components/StyleSelector';
 import { SavePresetModal } from './components/SavePresetModal';
 import { ExportPresetsModal } from './components/ExportPresetsModal';
 import { SpendHistoryModal } from './components/SpendHistoryModal';
-import { BauhausButton, getColorClass, DownloadIcon } from './components/BauhausComponents';
+import { getColorClass } from './components/BauhausComponents';
 import { ConfigurationModal } from './components/ConfigurationModal';
 import { AIStudioExportModal } from './components/AIStudioExportModal';
 import { SystemPromptModal } from './components/SystemPromptModal';
 import { DramatizeConfirmModal } from './components/DramatizeConfirmModal';
 import { CommandTagsBar } from './components/CommandTagsBar';
+import { ScriptwriterBar } from './components/ScriptwriterBar';
 import { DeliveryTagsGuideModal } from './components/DeliveryTagsGuideModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { MultiSpeakerStudio } from './components/MultiSpeakerStudio';
@@ -25,6 +26,7 @@ import { StudioLockScreen } from './components/StudioLockScreen';
 import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, autoTagScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
 import { getCachedAudio, saveToCache, generateCacheKey, clearAllAudioCache } from './lib/audioCache';
 import { normalizeBracketTags, insertTagAtCursor } from './lib/scriptTags';
+import { unlockWebAudio, playWithWebAudio, stopWebAudio } from './lib/webAudioPlayer';
 import {
   WorkspaceLayout,
   WorkspacePreset,
@@ -36,7 +38,6 @@ import {
 import { 
   INTRO_STYLES, 
   CUSTOM_STYLE, 
-  SUPPORTED_LANGUAGES,
   DEFAULT_VOICE_SETTINGS, 
   DEFAULT_EMOTION_SETTINGS,
   DEFAULT_MODEL_PRESETS,
@@ -55,18 +56,6 @@ const Footer: React.FC<{ className?: string }> = ({ className }) => (
 
 // Helper to check if text contains Arabic characters
 const isArabicText = (str: string) => /[\u0600-\u06FF\u0750-\u077F]/.test(str);
-
-// Helper to convert country code to flag emoji
-const getFlagEmoji = (countryCode: string) => {
-  if (!countryCode || countryCode.length !== 2 || !/^[A-Z]+$/.test(countryCode.toUpperCase())) {
-    return '🌐';
-  }
-  const codePoints = countryCode
-    .toUpperCase()
-    .split('')
-    .map(char => 127397 + char.charCodeAt(0));
-  return String.fromCodePoint(...codePoints);
-};
 
 // Animated Sound Wave Equalizer Bars
 const EqualizerBars: React.FC<{ isPlaying: boolean }> = ({ isPlaying }) => (
@@ -159,7 +148,6 @@ const App: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDramatizing, setIsDramatizing] = useState(false);
-  const [isPlatformKeyActive, setIsPlatformKeyActive] = useState(false);
   const [apiHealth, setApiHealth] = useState<'CONNECTED' | 'DISCONNECTED' | 'CHECKING'>('CHECKING');
   const [apiHealthDetail, setApiHealthDetail] = useState<{
     isQuota?: boolean;
@@ -186,7 +174,13 @@ const App: React.FC = () => {
 
   // Platform Studio Mode (Single Voiceover, Multi-Speaker Podcast, Director's Profile, Documentation)
   const [studioMode, setStudioMode] = useState<PlatformStudioMode>('SINGLE');
-  const [selectedModel, setSelectedModel] = useState<string>('gemini-3.8-flash-lite-tts');
+  const [selectedModel, setSelectedModel] = useState<string>(() => {
+    const saved = localStorage.getItem('synergy_selected_model');
+    if (saved === 'gemini-3.8-flash-lite-tts' || saved === 'gemini-3.8-flash-tts') {
+      return saved;
+    }
+    return 'gemini-3.8-flash-lite-tts';
+  });
   const [isQuickDiacritizing, setIsQuickDiacritizing] = useState(false);
 
   const handleSubStudioUsage = (tokens: number, cost: number, seconds: number) => {
@@ -236,6 +230,7 @@ const App: React.FC = () => {
       if (diacritized) {
         setPreTashkeelText(text); // Preserve exact original text for 1-click Undo
         setText(diacritized);
+        setDownloadData(null);
         setNotification('✨ تم تشكيل النص العربي بنجاح لضمان نطق سينمائي سليم!');
         setTimeout(() => setNotification(null), 4000);
       }
@@ -250,6 +245,7 @@ const App: React.FC = () => {
     if (preTashkeelText !== null) {
       setText(preTashkeelText);
       setPreTashkeelText(null);
+      setDownloadData(null);
       setNotification('↩️ تم التراجع واستعادة النص الأصلي قبل التشكيل.');
       setTimeout(() => setNotification(null), 3000);
     }
@@ -270,8 +266,21 @@ const App: React.FC = () => {
   const [playbackProgress, setPlaybackProgress] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
 
-  // Textarea Ref for tag insertion
+  // Textarea Ref for tag insertion & vertical auto-resize
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const autoResizeTextarea = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, 120)}px`;
+  }, []);
+
+  useEffect(() => {
+    autoResizeTextarea();
+    const handleResize = () => autoResizeTextarea();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [text, studioMode, autoResizeTextarea]);
 
   // Dramatic Director Performance Profile
   const [dramaticProfile, setDramaticProfile] = useState<{
@@ -473,10 +482,6 @@ const App: React.FC = () => {
   });
 
   const [notification, setNotification] = useState<string | null>(null);
-
-  // Auto-scroll state for languages
-  const [isHoveringLang, setIsHoveringLang] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Custom State initialized from constants.ts to match description
   const [customStylePrompt, setCustomStylePrompt] = useState<string>(CUSTOM_STYLE.description);
@@ -880,10 +885,10 @@ const App: React.FC = () => {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+    stopWebAudio();
     if (audioElemRef.current) {
       audioElemRef.current.pause();
       audioElemRef.current.currentTime = 0;
-      audioElemRef.current = null;
     }
     setIsGenerating(false);
     setIsPlaying(false);
@@ -892,34 +897,36 @@ const App: React.FC = () => {
 
   const switchAudioSlot = async (slot: 'A' | 'B') => {
     if (slot === activeAudioSlot) return;
+    unlockWebAudio();
     handleStop();
     setActiveAudioSlot(slot);
 
     const target = slot === 'A' ? downloadData : previousAudio;
-    if (target?.url) {
+    if (!target?.url) return;
+
+    const audio = audioElemRef.current;
+    if (audio) {
       try {
-        const audio = new Audio(target.url);
-        audioElemRef.current = audio;
-
-        audio.ontimeupdate = () => {
-          if (audio.duration) {
-            setPlaybackProgress((audio.currentTime / audio.duration) * 100);
-            setAudioDuration(audio.duration);
-          }
-        };
-
-        audio.onended = () => {
-          setIsPlaying(false);
-          setPlaybackProgress(0);
-          audioElemRef.current = null;
-        };
-
+        audio.src = target.url;
+        audio.load();
+        audio.currentTime = 0;
         await audio.play();
         setIsPlaying(true);
+        return;
       } catch (err) {
-        console.warn("Failed to switch audio slot playback:", err);
+        console.warn("HTMLAudioElement slot switch failed, falling back to Web Audio:", err);
       }
     }
+
+    const ok = await playWithWebAudio(
+      { rawBase64: target.rawBase64, url: target.url },
+      {
+        onDuration: (d) => setAudioDuration(d),
+        onProgress: (p) => setPlaybackProgress(p),
+        onEnded: () => setIsPlaying(false),
+      }
+    );
+    setIsPlaying(ok);
   };
 
   const handleClearCacheAndRefresh = async () => {
@@ -957,20 +964,6 @@ const App: React.FC = () => {
     setTimeout(() => setNotification(null), 3500);
   };
 
-  const handleResetAllDefaults = () => {
-    if (window.confirm('هل تريد استعادة جميع الإعدادات للوضع الافتراضي؟\nسيتم تصفير السرعة والطبقة وإلغاء أي تعديلات مخصصة تجنباً لأي أصوات غير مرغوبة.')) {
-      handleStop();
-      setVoiceSettings(DEFAULT_VOICE_SETTINGS);
-      setEmotionSettings(DEFAULT_EMOTION_SETTINGS);
-      setDramaticProfile(null);
-      localStorage.removeItem('synergy_voice_settings');
-      localStorage.removeItem('synergy_emotion_settings');
-      setDownloadData(null);
-      setNotification('⏮️ تمت استعادة الضبط الافتراضي للإعدادات والصوت بنجاح.');
-      setTimeout(() => setNotification(null), 3500);
-    }
-  };
-
   const getStylePrompt = () => {
     return currentStyle.id === 'custom' ? customStylePrompt : currentStyle.description;
   };
@@ -985,14 +978,12 @@ const App: React.FC = () => {
     stylePrompt,
     vSettings,
     eSettings,
-    allowPreloaded = true,
   }: {
     textToSpeak: string;
     voiceToUse: string;
     stylePrompt?: string;
     vSettings?: VoiceSettings;
     eSettings?: EmotionSettings;
-    allowPreloaded?: boolean;
   }) => {
     if (!textToSpeak.trim()) return;
 
@@ -1014,7 +1005,7 @@ const App: React.FC = () => {
         pitch: 0,
       };
 
-      // --- GEMINI 2.5 / 3.8 TTS GENERATION (SERVER PROXY) ---
+      // --- GEMINI 3.8 TTS GENERATION (SERVER PROXY) ---
       const activeStyleInstruction = stylePrompt || (dramaticProfile?.directorNotes ? `${getStylePrompt()}\n${dramaticProfile.directorNotes}` : getStylePrompt());
       const activeEmotionSettings = eSettings || emotionSettings;
       const apiKey = useCustomApiKey && customApiKey ? customApiKey : undefined;
@@ -1024,7 +1015,8 @@ const App: React.FC = () => {
         voiceToUse,
         activeStyleInstruction,
         activeVoiceSettings,
-        activeEmotionSettings
+        activeEmotionSettings,
+        selectedModel
       );
       const cachedBlob = await getCachedAudio(cacheKey);
 
@@ -1033,6 +1025,12 @@ const App: React.FC = () => {
 
       if (cachedBlob) {
         blob = cachedBlob;
+        try {
+          const ab = await cachedBlob.arrayBuffer();
+          rawBase64Audio = uint8ArrayToBase64(new Uint8Array(ab));
+        } catch {
+          rawBase64Audio = undefined;
+        }
       } else {
         const result = await generateSpeech(
           textToSpeak, // 100% original text preserved verbatim
@@ -1088,7 +1086,7 @@ const App: React.FC = () => {
           durationSeconds: Number((result.durationSeconds || 0).toFixed(2)),
           tokensUsed: result.tokensUsed || 0,
           costUSD: Number(calculatedCost.toFixed(6)),
-          model: selectedModel || 'gemini-3.8-flash-lite-tts',
+          model: result.modelUsed || selectedModel || 'gemini-3.8-flash-lite-tts',
         };
         setGenerationHistory((prev) => {
           const next = [newHistoryEntry, ...prev.slice(0, 199)];
@@ -1105,12 +1103,15 @@ const App: React.FC = () => {
         return;
       }
 
-      // Preserve previous audio in Slot B for instant A/B comparison
+      // Preserve previous audio in Slot B for instant A/B comparison without revoking its URL
       if (downloadData && downloadData.url && downloadData.rawBase64 !== rawBase64Audio) {
+        if (previousAudio?.url && previousAudio.url !== downloadData.url && previousAudio.url.startsWith('blob:')) {
+          URL.revokeObjectURL(previousAudio.url);
+        }
         setPreviousAudio({
           url: downloadData.url,
           filename: downloadData.filename,
-          rawBase64: downloadData.rawBase64,
+          rawBase64: downloadData.rawBase64 || '',
           voiceName: currentAudioVoiceRef.current || selectedVoice,
           duration: audioDuration,
         });
@@ -1124,28 +1125,31 @@ const App: React.FC = () => {
         filename: `synergy-intro-${currentStyle.id}-${Date.now()}.wav`,
         rawBase64: rawBase64Audio,
       });
-
-      // Play via HTML5 Audio
-      const audio = new Audio(audioUrl);
-      audioElemRef.current = audio;
-
-      audio.ontimeupdate = () => {
-        if (audio.duration) {
-          setPlaybackProgress((audio.currentTime / audio.duration) * 100);
-          setAudioDuration(audio.duration);
-        }
-      };
-
-      audio.onended = () => {
-        setIsPlaying(false);
-        setPlaybackProgress(0);
-        audioElemRef.current = null;
-      };
-
-      await audio.play();
-
       setIsGenerating(false);
-      setIsPlaying(true);
+
+      // Autoplay via persistent DOM <audio> element; if WebView blocks or fails <audio>, fall back to Web Audio API
+      setTimeout(async () => {
+        const audio = audioElemRef.current;
+        if (audio) {
+          try {
+            audio.currentTime = 0;
+            await audio.play();
+            setIsPlaying(true);
+            return;
+          } catch (playErr) {
+            console.warn('HTMLAudioElement autoplay blocked/failed; trying Web Audio fallback:', playErr);
+          }
+        }
+        const ok = await playWithWebAudio(
+          { rawBase64: rawBase64Audio, url: audioUrl },
+          {
+            onDuration: (d) => setAudioDuration(d),
+            onProgress: (p) => setPlaybackProgress(p),
+            onEnded: () => setIsPlaying(false),
+          }
+        );
+        setIsPlaying(ok);
+      }, 50);
 
     } catch (err: any) {
       if (err?.name === 'AbortError' || abortControllerRef.current?.signal.aborted) {
@@ -1191,6 +1195,7 @@ const App: React.FC = () => {
    */
   const executeDramatize = async () => {
     if (!text.trim()) return;
+    unlockWebAudio();
     setIsDramatizing(true);
     setError(null);
     handleStop();
@@ -1237,7 +1242,6 @@ const App: React.FC = () => {
         stylePrompt: direction.directorNotes,
         vSettings: updatedVoiceSettings,
         eSettings: updatedEmotionSettings,
-        allowPreloaded: false,
       });
 
     } catch (err: any) {
@@ -1274,6 +1278,8 @@ const App: React.FC = () => {
       return;
     }
 
+    unlockWebAudio();
+
     if (isGenerating) {
       setIsGenerating(false);
       generationIdRef.current += 1;
@@ -1288,30 +1294,31 @@ const App: React.FC = () => {
     // If audio was already generated for this exact current session, replay it cleanly
     const activeTarget = (activeAudioSlot === 'B' && previousAudio) ? previousAudio : downloadData;
     if (activeTarget?.url) {
-      try {
-        const audio = new Audio(activeTarget.url);
-        audioElemRef.current = audio;
-
-        audio.ontimeupdate = () => {
-          if (audio.duration) {
-            setPlaybackProgress((audio.currentTime / audio.duration) * 100);
-            setAudioDuration(audio.duration);
-          }
-        };
-
-        audio.onended = () => {
-          setIsPlaying(false);
-          setPlaybackProgress(0);
-          audioElemRef.current = null;
-        };
-
-        await audio.play();
+      if (audioElemRef.current) {
+        try {
+          audioElemRef.current.currentTime = 0;
+          await audioElemRef.current.play();
+          setIsPlaying(true);
+          return;
+        } catch (e) {
+          console.warn("HTMLAudioElement replay failed; falling back to Web Audio:", e);
+        }
+      }
+      const ok = await playWithWebAudio(
+        { rawBase64: activeTarget.rawBase64, url: activeTarget.url },
+        {
+          onDuration: (d) => setAudioDuration(d),
+          onProgress: (p) => setPlaybackProgress(p),
+          onEnded: () => setIsPlaying(false),
+        }
+      );
+      if (ok) {
         setIsPlaying(true);
         return;
-      } catch (e) {
-        console.warn("Replay failed, regenerating audio:", e);
-        if (activeAudioSlot === 'A') setDownloadData(null);
       }
+      // Keep downloadData intact so the user can still download or use the player bar
+      setIsPlaying(false);
+      return;
     }
 
     const normalizedText = normalizeBracketTags(text);
@@ -1323,7 +1330,6 @@ const App: React.FC = () => {
     await generateAndPlayAudio({
       textToSpeak: normalizedText,
       voiceToUse: selectedVoice,
-      allowPreloaded: false,
     });
   };
 
@@ -1416,7 +1422,7 @@ const App: React.FC = () => {
         const uint8 = new Uint8Array(arrayBuf);
         base64 = uint8ArrayToBase64(uint8);
       }
-      const res = await transcribeAudioToSrt(base64, 'ar');
+      const res = await transcribeAudioToSrt(base64, isArabicText(text) ? 'ar' : 'en');
       if (!res.success) throw new Error(res.error || 'Whisper transcription failed');
 
       if (format === 'srt') {
@@ -1468,11 +1474,9 @@ const App: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.connected) {
         setApiHealth('CONNECTED');
-        setIsPlatformKeyActive(true);
         setApiHealthDetail(null);
       } else {
         setApiHealth('DISCONNECTED');
-        setIsPlatformKeyActive(false);
         const isSpendCap = !!data.isSpendCap || (typeof data.error === 'string' && (data.error.includes('spending cap') || data.error.includes('spend cap')));
         setApiHealthDetail({
           isQuota: !!data.isQuota,
@@ -1482,7 +1486,6 @@ const App: React.FC = () => {
       }
     } catch {
       setApiHealth('DISCONNECTED');
-      setIsPlatformKeyActive(false);
       setApiHealthDetail({
         isQuota: false,
         isSpendCap: false,
@@ -1514,14 +1517,9 @@ const App: React.FC = () => {
     }
   }, [retryCooldown]);
 
-  // Cleanup object URLs
-  useEffect(() => {
-    return () => {
-      if (downloadData && downloadData.url.startsWith('blob:')) {
-        URL.revokeObjectURL(downloadData.url);
-      }
-    };
-  }, [downloadData]);
+  // Track active audio URL for persistent visible player bar (Slot A vs Slot B)
+  const activeAudioTarget = (activeAudioSlot === 'B' && previousAudio) ? previousAudio : downloadData;
+  const activeAudioUrl = activeAudioTarget?.url || '';
 
   const activeVoiceData = ALL_VOICES.find(v => v.name === selectedVoice);
   const activeVoiceLabel = activeVoiceData ? activeVoiceData.name : selectedVoice;
@@ -1653,7 +1651,11 @@ const App: React.FC = () => {
                 <span className="text-[10px] text-amber-500 font-bold uppercase">النموذج:</span>
                 <select
                   value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
+                  onChange={(e) => {
+                    const nextModel = e.target.value;
+                    setSelectedModel(nextModel);
+                    localStorage.setItem('synergy_selected_model', nextModel);
+                  }}
                   className="bg-transparent font-bold text-xs focus:outline-none cursor-pointer"
                 >
                   <option value="gemini-3.8-flash-lite-tts" className="bg-[#262626] text-[#f5f5f4]">Gemini 3.8 Flash-Lite TTS ⚡ الأوفر الافتراضي</option>
@@ -1668,12 +1670,20 @@ const App: React.FC = () => {
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
                   apiHealth === 'CONNECTED'
                     ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-300 hover:bg-emerald-900/60'
+                    : apiHealth === 'CHECKING'
+                    ? 'bg-amber-950/60 border-amber-600/60 text-amber-300 hover:bg-amber-900/60'
                     : 'bg-rose-950/60 border-rose-600/60 text-rose-300 hover:bg-rose-900/60'
                 }`}
                 title="اضغط لفتح إعدادات الـ API"
               >
-                <span className={`w-2 h-2 rounded-full ${apiHealth === 'CONNECTED' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'}`} />
-                <span>{apiHealth === 'CONNECTED' ? 'متصل 🟢' : 'مفصول 🔴'}</span>
+                <span className={`w-2 h-2 rounded-full ${
+                  apiHealth === 'CONNECTED'
+                    ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                    : apiHealth === 'CHECKING'
+                    ? 'bg-amber-400 animate-pulse shadow-[0_0_8px_#fbbf24]'
+                    : 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'
+                }`} />
+                <span>{apiHealth === 'CONNECTED' ? 'متصل 🟢' : apiHealth === 'CHECKING' ? 'جاري الفحص 🟡' : 'مفصول 🔴'}</span>
               </button>
             </div>
 
@@ -1964,7 +1974,11 @@ const App: React.FC = () => {
           }`}>
             <div className="flex items-center gap-2.5">
               <span className="text-gray-400 font-bold text-[11px]">النمط الحالي:</span>
-              <span className={`px-2.5 py-0.5 rounded-md font-black text-xs uppercase text-white shadow-xs ${getColorClass(currentStyle.color, true)}`}>
+              <span className={`px-2.5 py-0.5 rounded-md font-black text-xs uppercase shadow-xs ${
+                currentStyle.color === 'white' || currentStyle.color === 'yellow'
+                  ? 'text-slate-950 border border-slate-400'
+                  : 'text-white'
+              } ${getColorClass(currentStyle.color, true)}`}>
                 {currentStyle.name}
               </span>
               <span className="text-slate-500">|</span>
@@ -2023,7 +2037,7 @@ const App: React.FC = () => {
           </div>
         ) : studioMode === 'DOCUMENTATION' ? (
           <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <DocumentationView theme={theme} uiStyle="modern" />
+            <DocumentationView theme={theme} />
           </div>
         ) : (
           <>
@@ -2351,7 +2365,6 @@ const App: React.FC = () => {
                           ...emotionSettings,
                           emotionalStyle: dramaticProfile.emotionalStyle,
                         },
-                        allowPreloaded: false,
                       });
                     }}
                     disabled={isGenerating || isDramatizing}
@@ -2382,6 +2395,23 @@ const App: React.FC = () => {
               </div>
             )}
 
+            {/* AI Scriptwriter Bar */}
+            <ScriptwriterBar
+              mode="solo"
+              styleHint={getStylePrompt()}
+              dialectHint={voiceSettings.dialect}
+              apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined}
+              disabled={isGenerating || isDramatizing || isAutoTagging}
+              theme={theme}
+              onScriptGenerated={(generated) => {
+                setText(generated);
+                setDownloadData(null);
+                setNotification('✓ تم توليد السيناريو الاحترافي ووضعه في مربع النص.');
+                setTimeout(() => setNotification(null), 3500);
+                requestAnimationFrame(autoResizeTextarea);
+              }}
+            />
+
             {/* Quick Command Tags Bar */}
             <CommandTagsBar 
               onInsertTag={handleInsertTag} 
@@ -2393,8 +2423,8 @@ const App: React.FC = () => {
               theme={theme}
             />
 
-            {/* Script Textarea Editor */}
-            <div className={`relative flex-1 min-h-[140px] transition-all mb-2 flex flex-col rounded-2xl shadow-xl overflow-hidden border-2 border-amber-400/55 hover:border-yellow-400 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/35 ${
+            {/* Script Textarea Editor (auto-resizes vertically with content, no internal scrollbar) */}
+            <div className={`relative shrink-0 min-h-[180px] transition-all mb-2 flex flex-col rounded-2xl shadow-xl overflow-hidden border-2 border-amber-400/55 hover:border-yellow-400 focus-within:border-yellow-400 focus-within:ring-2 focus-within:ring-yellow-400/35 ${
               theme === 'dark' ? 'bg-[#0f172a]' : 'bg-[#262626]'
             }`}>
               <div className={`flex justify-between items-center px-4 py-2 text-[10px] font-bold uppercase ${
@@ -2408,7 +2438,8 @@ const App: React.FC = () => {
               <textarea 
                 ref={textareaRef}
                 dir={isArabic ? 'rtl' : 'ltr'}
-                className={`w-full flex-1 resize-none p-4 md:p-6 text-lg md:text-2xl font-bold bg-transparent outline-none leading-relaxed ${
+                rows={3}
+                className={`w-full min-h-[120px] resize-y overflow-hidden p-4 md:p-6 text-lg md:text-2xl font-bold bg-transparent outline-none leading-relaxed ${
                   theme === 'dark'
                     ? 'text-slate-100 placeholder-slate-600 focus:bg-slate-900/30'
                     : 'text-[#f5f5f4] placeholder-[#78716c] focus:bg-[#202020]/50'
@@ -2417,6 +2448,7 @@ const App: React.FC = () => {
                 onChange={(e) => {
                   setText(e.target.value);
                   setDownloadData(null);
+                  requestAnimationFrame(autoResizeTextarea);
                 }}
                 onBlur={() => {
                   const normalized = normalizeBracketTags(text);
@@ -2522,19 +2554,63 @@ const App: React.FC = () => {
             </div>
           )}
 
-          {/* Real-time Playback Progress Bar */}
-          {isPlaying && (
-            <div className="w-full mb-3 flex items-center gap-3">
-              <span className="text-[10px] font-mono font-bold text-gray-400">PLAYING</span>
-              <div className="flex-1 h-2 relative overflow-hidden bg-slate-800 rounded-full">
-                <div 
-                  className="h-full transition-all duration-100 bg-amber-400 rounded-full"
-                  style={{ width: `${playbackProgress}%` }}
-                />
+          {/* Persistent Audio Player Bar (always visible once audio is generated) */}
+          {activeAudioUrl && (
+            <div
+              dir="rtl"
+              className={`w-full mb-3 p-2.5 md:px-3.5 rounded-xl border flex flex-wrap items-center gap-3 ${
+                theme === 'dark'
+                  ? 'bg-slate-900/95 border-emerald-500/40 text-slate-100'
+                  : 'bg-[#262626] border-emerald-500/40 text-[#f5f5f4]'
+              }`}
+            >
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-black">
+                  ✓ جاهز للاستماع
+                </span>
+                {audioDuration > 0 && (
+                  <span className="text-[11px] font-mono font-bold text-amber-300">
+                    {audioDuration.toFixed(1)}ث
+                  </span>
+                )}
               </div>
-              <span className="text-[10px] font-mono font-bold">
-                {Math.round(playbackProgress)}%
-              </span>
+
+              <audio
+                ref={audioElemRef}
+                src={activeAudioUrl}
+                controls
+                preload="auto"
+                className="flex-1 min-w-[200px] h-9"
+                onPlay={() => {
+                  stopWebAudio();
+                  setIsPlaying(true);
+                }}
+                onPause={() => setIsPlaying(false)}
+                onError={(e) => {
+                  console.warn('SingleSpeaker audio element error:', e.currentTarget.error?.code, e.currentTarget.error?.message);
+                }}
+                onLoadedMetadata={(e) => {
+                  const dur = e.currentTarget.duration;
+                  if (dur && isFinite(dur)) setAudioDuration(dur);
+                }}
+                onTimeUpdate={(e) => {
+                  const el = e.currentTarget;
+                  if (el.duration && isFinite(el.duration)) {
+                    setPlaybackProgress((el.currentTime / el.duration) * 100);
+                    setAudioDuration(el.duration);
+                  }
+                }}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  setPlaybackProgress(0);
+                }}
+              />
+
+              {isPlaying && (
+                <span className="text-[10px] font-mono font-bold text-amber-400 shrink-0">
+                  {Math.round(playbackProgress)}%
+                </span>
+              )}
             </div>
           )}
 
@@ -2683,7 +2759,6 @@ const App: React.FC = () => {
         onAnalyzeEmotion={handleAnalyzeEmotion}
         isAnalyzingEmotion={isAnalyzingEmotion}
         initialTab={configInitialTab}
-        isPlatformKeyActive={isPlatformKeyActive}
         apiHealth={apiHealth}
         onRecheckHealth={checkApiHealth}
         onOpenAIStudioExport={() => setIsAIStudioExportOpen(true)}
@@ -2702,6 +2777,13 @@ const App: React.FC = () => {
         prompt={promptText}
         isEditable={isCustomMode}
         currentVoice={selectedVoice}
+        currentStyleName={currentStyle.name}
+        allPresets={[
+          ...INTRO_STYLES,
+          ...customPresets.filter((cp) => !INTRO_STYLES.some((is) => is.id === cp.id)),
+        ]}
+        sampleScript={text}
+        apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined}
         onSave={(newPrompt, newVoice) => {
             setCustomStylePrompt(newPrompt);
             if (newVoice) handleVoiceChange(newVoice);
@@ -2743,7 +2825,6 @@ const App: React.FC = () => {
           generateAndPlayAudio({
             textToSpeak: text,
             voiceToUse: selectedVoice,
-            allowPreloaded: false,
           });
         }}
       />

@@ -22,7 +22,6 @@ interface ConfigurationModalProps {
   onAnalyzeEmotion: () => void;
   isAnalyzingEmotion: boolean;
   initialTab?: 'VOICE' | 'SETTINGS' | 'EMOTION' | 'API';
-  isPlatformKeyActive: boolean;
   apiHealth?: 'CONNECTED' | 'DISCONNECTED' | 'CHECKING';
   onRecheckHealth?: () => void;
   onOpenAIStudioExport?: () => void;
@@ -47,7 +46,6 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   onAnalyzeEmotion,
   isAnalyzingEmotion,
   initialTab = 'VOICE',
-  isPlatformKeyActive,
   apiHealth = 'CHECKING',
   onRecheckHealth,
   onOpenAIStudioExport,

@@ -93,10 +93,11 @@ export const generateCacheKey = async (
   voice: string, 
   style: string, 
   voiceSettings?: VoiceSettings, 
-  emotionSettings?: EmotionSettings
+  emotionSettings?: EmotionSettings,
+  model?: string
 ): Promise<string> => {
-  const settingsStr = JSON.stringify({ voiceSettings, emotionSettings });
-  const input = `v3_smooth|${text}|${voice}|${style}|${settingsStr}`;
+  const settingsStr = JSON.stringify({ voiceSettings, emotionSettings, model: model || 'gemini-3.8-flash-lite-tts' });
+  const input = `v4_interactions|${text}|${voice}|${style}|${settingsStr}`;
   const msgUint8 = new TextEncoder().encode(input);
   const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
   const hashArray = Array.from(new Uint8Array(hashBuffer));

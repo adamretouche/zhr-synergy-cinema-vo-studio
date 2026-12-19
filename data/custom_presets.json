@@ -74,15 +74,26 @@
   {
     "id": "preset-1774772201597",
     "name": "FEMAL PERFUME 1",
-    "description": "\nTHE Perfume Narrator\n# AUDIO PROFILE: Elara V.\n## \"The Breath of Elegance\"\n\n## The Scene: The Velvet Chamber\nIt is a softly treated luxury recording space designed for warmth and intimacy rather than absolute silence. The walls are layered with dense fabric panels and diffusive textures that preserve natural softness while controlling harsh reflections. The air feels still, yet alive. There is no mechanical noise, no sharp emptiness—only a smooth, breathable acoustic environment where the voice feels close, personal, and enveloping.\n\n### DIRECTOR'S NOTES\n* **Breathing:** Gentle, barely audible breaths that blend into the delivery. They should feel natural and intimate, never dramatic or sharp.\n* **Consonants:** Soft articulation. No hard attacks. T’s, K’s, and P’s are rounded and controlled to maintain a silky flow.\n* **Pacing:** Slow and deliberate (≈ 75–85 words per minute). Allow space between phrases to let the emotion settle.\n* **Tone:** Feminine, warm, velvety. Confident but understated. The voice attracts rather than commands.\n* **Delivery:** Close and intimate, as if speaking directly to one person. The voice should feel like it surrounds the listener, not projects at them.\n* **Emotion:** Elegance, softness, sensual calm, refined luxury.\n\n### SAMPLE CONTEXT\nElara is ideal for high-end feminine perfume campaigns where the focus is on emotional resonance, identity, and subtle attraction. This voice is used when the brand wants to create a lasting sensory impression—quiet, refined, and deeply memorable.",
+    "description": "# الأداء الصوتي: راوية العطور الفاخرة (إيلارا) — العربية\nتعليق صوتي نسائي عربي فصيح ناعم ومخملي مخصص لإعلانات العطور الفاخرة.\n- النبرة: أنثوية دافئة، مخملية، هادئة وراقية، قريبة وحميمية من المستمع دون صخب أو مبالغة.\n- مخارج الحروف: نطق عربي فصيح ناصع ومرن بنعومة تامة في الحروف دون حدة أو تقطيع قاسٍ.\n- الإيقاع والتنفس: إيقاع متأنٍ وموزون مع وقفات تنفس هادئة وطبيعية تمنح كل عبارة حضورها الحسي المترف.",
     "defaultVoice": "Despina",
-    "templateText": "..حَلَاوَةٌ هَادِئَةْ.....\n \n\t…دِفْءٌ خَفِيفٌ يَلُفُّكِ…\n \n. شَيْءُ يَبْدَأُ بِهُدُوءْ...\n \n...وَرْدٌ نَاعِمْ…\n \n...إِحْسَاسٌ رَاقٍ...\n \n...هَذَا أَنْتِ...\n \n...رُوزِيلْ ...\n \n\n...فَخَامَةٌ.\n لا تَتَكَرَّرْ.…..\n ",
+    "templateText": "حَلَاوَةٌ هَادِئَةٌ...\nدِفْءٌ خَفِيفٌ يَلُفُّكِ...\nشَيْءٌ يَبْدَأُ بِهُدُوءٍ...\nوَرْدٌ نَاعِمٌ...\nإِحْسَاسٌ رَاقٍ...\nهَذَا أَنْتِ...\nرُوزِيلْ...\nفَخَامَةٌ لَا تَتَكَرَّرْ.",
     "color": "white",
     "icon": "plus",
     "isCustom": true,
-    "pitch": 0.5,
-    "rate": 1,
-    "tone": "energetic"
+    "customVoiceSettings": {
+      "pitch": 0,
+      "speed": 0.9,
+      "intensity": 65,
+      "style": "calm",
+      "tone": "warm",
+      "dialect": "Modern Standard Arabic",
+      "purpose": "advertisement"
+    },
+    "customEmotionSettings": {
+      "autoAnalyze": false,
+      "manualEmotion": "فخامة أنثوية ناعمة وهدوء مخملي",
+      "emotionalStyle": "calm"
+    }
   },
   {
     "id": "preset_1795073670144",

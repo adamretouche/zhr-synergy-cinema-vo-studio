@@ -7,12 +7,10 @@ import { ALL_VOICES } from '../voices';
 
 interface DocumentationViewProps {
   theme?: 'dark' | 'light';
-  uiStyle?: 'modern' | 'classic';
 }
 
 export const DocumentationView: React.FC<DocumentationViewProps> = ({
   theme = 'dark',
-  uiStyle = 'modern',
 }) => {
   const isDark = theme === 'dark';
   return (
@@ -65,8 +63,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({
             <h3 className="font-black text-sm mb-1 text-yellow-400">اختيار النموذج الذكي</h3>
             <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-300' : 'text-[#a8a29e]'}`}>
               <strong>Gemini 3.8 Flash-Lite (الافتراضي ⚡):</strong> الأوفر في التكلفة والأسرع استجابة.<br />
-              <strong>Gemini 3.8 Flash 🎙️:</strong> استوديو الجيل الأحدث عالي الدقة.<br />
-              <strong>Gemini 2.5 Flash / Pro 🎬:</strong> نماذج الجيل السابق للشروحات والمشاهد الدرامية.
+              <strong>Gemini 3.8 Flash 🎙️:</strong> استوديو الجيل الأحدث عالي الدقة والحوار الثنائي.<br />
+              <strong>Gemini 3.8 Flash (التحليل النصي) ✨:</strong> للتشكيل الدقيق، وسوم الإلقاء، وتحسين التوجيهات.
             </p>
           </div>
           <span className={`text-[10px] font-bold mt-2 pt-2 border-t ${isDark ? 'text-gray-500 border-gray-800' : 'text-gray-500 border-gray-700'}`}>فيديو: [3:13 - 3:22]</span>
