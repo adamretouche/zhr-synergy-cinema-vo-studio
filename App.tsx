@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
 */
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { IntroStyle, VoiceSettings, EmotionSettings, UsageStats, PlatformStudioMode, HistoryEntry } from './types';
 import { ALL_VOICES } from './voices';
 import { StyleSelector } from './components/StyleSelector';
@@ -18,9 +18,9 @@ import { CommandTagsBar } from './components/CommandTagsBar';
 import { ScriptwriterBar } from './components/ScriptwriterBar';
 import { DeliveryTagsGuideModal } from './components/DeliveryTagsGuideModal';
 import { ChangelogModal } from './components/ChangelogModal';
-import { MultiSpeakerStudio } from './components/MultiSpeakerStudio';
-import { DirectorProfileStudio } from './components/DirectorProfileStudio';
-import { DocumentationView } from './components/DocumentationView';
+const MultiSpeakerStudio = lazy(() => import('./components/MultiSpeakerStudio').then(m => ({ default: m.MultiSpeakerStudio })));
+const DirectorProfileStudio = lazy(() => import('./components/DirectorProfileStudio').then(m => ({ default: m.DirectorProfileStudio })));
+const DocumentationView = lazy(() => import('./components/DocumentationView').then(m => ({ default: m.DocumentationView })));
 import { LanguageSelector } from './components/LanguageSelector';
 import { StudioLockScreen } from './components/StudioLockScreen';
 import { generateSpeech, createWavBlob, analyzeEmotion, analyzeDramaticDirection, convertAudioToMp3, tashkeelArabicScript, autoTagScript, transcribeAudioToSrt, getStudioAuthToken, setStudioAuthToken } from './services/geminiService';
@@ -1287,7 +1287,7 @@ const App: React.FC = () => {
     }
 
     if (!text.trim()) {
-      alert("يرجى إدخال نص التعليق الصوتي في مربع النص أولاً.");
+      setError("يرجى إدخال نص التعليق الصوتي في مربع النص أولاً.");
       return;
     }
 
@@ -1585,7 +1585,7 @@ const App: React.FC = () => {
                   title="عرض سجل الإصدارات وملاحظات التحديث (Changelog)"
                   className="px-1.5 py-0.5 text-[10px] font-mono text-yellow-400 font-black rounded border border-yellow-400/40 hover:bg-yellow-400 hover:text-black transition-all cursor-pointer active:scale-95"
                 >
-                  v2.3.0
+                  v{__APP_VERSION__}
                 </button>
               </div>
 
@@ -2038,15 +2038,21 @@ const App: React.FC = () => {
 
         {studioMode === 'MULTI_SPEAKER' ? (
           <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activePodcastPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
+            <Suspense fallback={<div className="p-8 text-center text-sm font-bold text-yellow-400">جاري تحميل استوديو الحوار والبودكاست...</div>}>
+              <MultiSpeakerStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activePodcastPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
+            </Suspense>
           </div>
         ) : studioMode === 'DIRECTOR_PROFILE' ? (
           <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activeDirectorPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
+            <Suspense fallback={<div className="p-8 text-center text-sm font-bold text-yellow-400">جاري تحميل بروفايل المخرج...</div>}>
+              <DirectorProfileStudio apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined} model={selectedModel} onUsageUpdate={handleSubStudioUsage} theme={theme} onSaveToGlobalPresets={handleSaveStudioPreset} externalPreset={activeDirectorPreset} workspaceLayout={workspaceLayout} onUpdateWorkspaceLayout={updateWorkspaceLayout} />
+            </Suspense>
           </div>
         ) : studioMode === 'DOCUMENTATION' ? (
           <div className={`flex-1 min-w-0 w-full relative overflow-y-auto overflow-x-hidden ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-[#1e1e1e] text-[#f5f5f4]'}`}>
-            <DocumentationView theme={theme} />
+            <Suspense fallback={<div className="p-8 text-center text-sm font-bold text-yellow-400">جاري تحميل دليل الاستخدام...</div>}>
+              <DocumentationView theme={theme} />
+            </Suspense>
           </div>
         ) : (
           <>
@@ -2407,6 +2413,7 @@ const App: React.FC = () => {
             {/* AI Scriptwriter Bar */}
             <ScriptwriterBar
               mode="solo"
+              currentScript={text}
               styleHint={getStylePrompt()}
               dialectHint={voiceSettings.dialect}
               apiKey={useCustomApiKey && customApiKey ? customApiKey : undefined}

@@ -3,6 +3,7 @@ import { generateSoloScript } from '../services/geminiService';
 
 interface ScriptwriterBarProps {
   onScriptGenerated: (script: string) => void;
+  currentScript?: string;
   mode: 'solo' | 'director';
   styleHint?: string;
   dialectHint?: string;
@@ -14,6 +15,7 @@ interface ScriptwriterBarProps {
 
 export const ScriptwriterBar: React.FC<ScriptwriterBarProps> = ({
   onScriptGenerated,
+  currentScript = '',
   mode,
   styleHint,
   dialectHint,
@@ -26,6 +28,7 @@ export const ScriptwriterBar: React.FC<ScriptwriterBarProps> = ({
   const [count, setCount] = useState<number>(1);
   const [options, setOptions] = useState<string[]>([]);
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [prevScript, setPrevScript] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -63,6 +66,9 @@ export const ScriptwriterBar: React.FC<ScriptwriterBarProps> = ({
       setOptions(result.scripts);
       setActiveIdx(0);
       if (result.script) {
+        if (currentScript && currentScript !== result.script) {
+          setPrevScript(currentScript);
+        }
         onScriptGenerated(result.script);
       }
     } catch (err: any) {
@@ -139,26 +145,45 @@ export const ScriptwriterBar: React.FC<ScriptwriterBarProps> = ({
         </button>
       </div>
 
-      {options.length > 1 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-[#a8a29e] ml-1">اختر الفكرة:</span>
-          {options.map((opt, idx) => (
+      {(options.length > 1 || prevScript !== null) && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {options.length > 1 && (
+              <>
+                <span className="text-[10px] font-bold text-[#a8a29e] ml-1">اختر الفكرة:</span>
+                {options.map((opt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      onScriptGenerated(opt);
+                    }}
+                    className={`px-2.5 py-1 rounded text-[11px] font-black border transition-all cursor-pointer ${
+                      activeIdx === idx
+                        ? 'bg-yellow-400 text-black border-yellow-300'
+                        : 'bg-[#262626] text-slate-200 border-[#444] hover:border-yellow-400/70'
+                    }`}
+                  >
+                    فكرة {idx + 1}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+          {prevScript !== null && (
             <button
-              key={idx}
               type="button"
               onClick={() => {
-                setActiveIdx(idx);
-                onScriptGenerated(opt);
+                onScriptGenerated(prevScript);
+                setPrevScript(null);
               }}
-              className={`px-2.5 py-1 rounded text-[11px] font-black border transition-all cursor-pointer ${
-                activeIdx === idx
-                  ? 'bg-yellow-400 text-black border-yellow-300'
-                  : 'bg-[#262626] text-slate-200 border-[#444] hover:border-yellow-400/70'
-              }`}
+              className="px-2.5 py-1 rounded text-[11px] font-black border border-slate-600 bg-slate-800/80 text-slate-200 hover:border-yellow-400 hover:text-yellow-300 transition-all cursor-pointer"
+              title="استرجاع النص السابق قبل التوليد"
             >
-              فكرة {idx + 1}
+              ↩️ تراجع عن الاستبدال
             </button>
-          ))}
+          )}
         </div>
       )}
 

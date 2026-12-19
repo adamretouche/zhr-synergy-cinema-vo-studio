@@ -5,6 +5,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { ALL_VOICES } from '../voices';
 import { VoiceSettings, EmotionSettings } from '../types';
+import { unlockWebAudio, playWithWebAudio, stopWebAudio } from '../lib/webAudioPlayer';
 
 interface ConfigurationModalProps {
   isOpen: boolean;
@@ -81,8 +82,11 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
       previewAudioRef.current.pause();
       previewAudioRef.current = null;
     }
+    stopWebAudio();
+    unlockWebAudio();
 
-    const audio = new Audio(`/api/voices/preview/${encodeURIComponent(voiceName)}`);
+    const previewUrl = `/api/voices/preview/${encodeURIComponent(voiceName)}`;
+    const audio = new Audio(previewUrl);
     previewAudioRef.current = audio;
     setPreviewPlayingVoice(voiceName);
 
@@ -91,12 +95,22 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
       previewAudioRef.current = null;
     };
     audio.onerror = () => {
-      setPreviewPlayingVoice(null);
       previewAudioRef.current = null;
+      void playWithWebAudio(
+        { url: previewUrl },
+        { onEnded: () => setPreviewPlayingVoice(null) }
+      ).then((ok) => {
+        if (!ok) setPreviewPlayingVoice(null);
+      });
     };
     audio.play().catch(() => {
-      setPreviewPlayingVoice(null);
       previewAudioRef.current = null;
+      void playWithWebAudio(
+        { url: previewUrl },
+        { onEnded: () => setPreviewPlayingVoice(null) }
+      ).then((ok) => {
+        if (!ok) setPreviewPlayingVoice(null);
+      });
     });
   };
 
@@ -270,7 +284,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 title="عرض سجل الإصدارات وملاحظات التحديث (Changelog)"
                 className="px-2.5 py-1 text-[11px] font-black rounded border border-yellow-400/50 bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400 hover:text-black transition-all cursor-pointer whitespace-nowrap"
               >
-                📋 سجل التحديثات · v2.3.0
+                📋 سجل التحديثات · v{__APP_VERSION__}
               </button>
             )}
             {hasChanges && (

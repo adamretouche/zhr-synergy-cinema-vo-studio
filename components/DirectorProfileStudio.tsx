@@ -19,6 +19,7 @@ import { ScriptwriterBar } from './ScriptwriterBar';
 import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
 import { ToneSpeedControls, ToneSpeedValues } from './ToneSpeedControls';
 import { normalizeBracketTags, insertTagAtCursor } from '../lib/scriptTags';
+import { unlockWebAudio } from '../lib/webAudioPlayer';
 import { WorkspaceLayout, DEFAULT_WORKSPACE_LAYOUT, clamp } from '../lib/workspaceLayout';
 
 interface DirectorProfileStudioProps {
@@ -220,6 +221,7 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
 
   const [directorIdea, setDirectorIdea] = useState('');
   const [directorCount, setDirectorCount] = useState<number>(1);
+  const [prevDirectorProfile, setPrevDirectorProfile] = useState<typeof profile | null>(null);
   const [isGeneratingDirector, setIsGeneratingDirector] = useState(false);
   const [directorProposals, setDirectorProposals] = useState<DirectorProposal[]>([]);
   const [selectedProposalIdx, setSelectedProposalIdx] = useState<number | null>(null);
@@ -266,6 +268,7 @@ export const DirectorProfileStudio: React.FC<DirectorProfileStudioProps> = ({
       const proposals = await generateDirectorProposals(directorIdea, apiKey, safeCount);
       setDirectorProposals(proposals);
       if (proposals.length > 0) {
+        setPrevDirectorProfile({ ...profile });
         setSelectedProposalIdx(0);
         const p = proposals[0];
         setProfile({
@@ -324,6 +327,7 @@ Say the following transcript verbatim:`;
   };
 
   const handleGenerate = async () => {
+    unlockWebAudio();
     if (!profile.transcript.trim()) {
       alert('يرجى إدخال النص أولاً.');
       return;
@@ -641,6 +645,7 @@ Say the following transcript verbatim:`;
             {/* AI Scriptwriter Bar */}
             <ScriptwriterBar
               mode="director"
+              currentScript={profile.transcript}
               styleHint={profile.style || profile.sceneDescription}
               dialectHint={profile.accent}
               apiKey={apiKey}
@@ -740,6 +745,21 @@ Say the following transcript verbatim:`;
                     : `توليد ${directorCount} مقترحات`}
                 </button>
               </div>
+              {prevDirectorProfile && (
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfile(prevDirectorProfile);
+                      setPrevDirectorProfile(null);
+                    }}
+                    className="px-2.5 py-1 rounded text-[11px] font-black border border-slate-600 bg-slate-800/80 text-slate-200 hover:border-yellow-400 hover:text-yellow-300 transition-all cursor-pointer"
+                    title="استرجاع البروفايل والسكريبت السابق قبل التوليد"
+                  >
+                    ↩️ تراجع عن الاستبدال
+                  </button>
+                </div>
+              )}
 
               {directorProposals.length > 0 && (
                 <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">

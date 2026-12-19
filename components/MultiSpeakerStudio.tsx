@@ -17,6 +17,7 @@ import { CommandTagsBar } from './CommandTagsBar';
 import { DeliveryTagsGuideModal } from './DeliveryTagsGuideModal';
 import { ToneSpeedControls, ToneSpeedValues } from './ToneSpeedControls';
 import { normalizeBracketTags, insertTagAtCursor } from '../lib/scriptTags';
+import { unlockWebAudio } from '../lib/webAudioPlayer';
 import { WorkspaceLayout, DEFAULT_WORKSPACE_LAYOUT, clamp } from '../lib/workspaceLayout';
 
 interface MultiSpeakerStudioProps {
@@ -101,6 +102,7 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
   const [dialogueCount, setDialogueCount] = useState<number>(1);
   const [dialogueOptions, setDialogueOptions] = useState<string[]>([]);
   const [activeDialogueIdx, setActiveDialogueIdx] = useState<number>(0);
+  const [prevDialogueScript, setPrevDialogueScript] = useState<string | null>(null);
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
   const [isDiacritizing, setIsDiacritizing] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -210,9 +212,10 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
 
   const handleGenerateScriptWithAI = async () => {
     if (!topicPrompt.trim()) {
-      alert('يرجى كتابة فكرة أو موضوع الحوار أولاً.');
+      setError('يرجى كتابة فكرة أو موضوع الحوار أولاً.');
       return;
     }
+    unlockWebAudio();
     const safeCount = Math.max(1, Math.min(5, Math.floor(dialogueCount || 1)));
     setDialogueCount(safeCount);
     setIsGeneratingScript(true);
@@ -229,6 +232,9 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
       setDialogueOptions(result.dialogues);
       setActiveDialogueIdx(0);
       if (result.dialogue) {
+        if (script && script !== result.dialogue) {
+          setPrevDialogueScript(script);
+        }
         setScript(result.dialogue);
         setStatusNote(
           safeCount > 1
@@ -686,26 +692,45 @@ export const MultiSpeakerStudio: React.FC<MultiSpeakerStudioProps> = ({
                   {isGeneratingScript ? 'جاري الكتابة...' : 'توليد الحوار'}
                 </button>
               </div>
-              {dialogueOptions.length > 1 && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-[#a8a29e] ml-1">اختر الفكرة:</span>
-                  {dialogueOptions.map((opt, idx) => (
+              {(dialogueOptions.length > 1 || prevDialogueScript !== null) && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {dialogueOptions.length > 1 && (
+                      <>
+                        <span className="text-[10px] font-bold text-[#a8a29e] ml-1">اختر الفكرة:</span>
+                        {dialogueOptions.map((opt, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setActiveDialogueIdx(idx);
+                              setScript(opt);
+                            }}
+                            className={`px-2.5 py-1 rounded text-[11px] font-black border transition-all cursor-pointer ${
+                              activeDialogueIdx === idx
+                                ? 'bg-yellow-400 text-black border-yellow-300'
+                                : 'bg-[#262626] text-slate-200 border-[#444] hover:border-yellow-400/70'
+                            }`}
+                          >
+                            حوار {idx + 1}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                  {prevDialogueScript !== null && (
                     <button
-                      key={idx}
                       type="button"
                       onClick={() => {
-                        setActiveDialogueIdx(idx);
-                        setScript(opt);
+                        setScript(prevDialogueScript);
+                        setPrevDialogueScript(null);
                       }}
-                      className={`px-2.5 py-1 rounded text-[11px] font-black border transition-all cursor-pointer ${
-                        activeDialogueIdx === idx
-                          ? 'bg-yellow-400 text-black border-yellow-300'
-                          : 'bg-[#262626] text-slate-200 border-[#444] hover:border-yellow-400/70'
-                      }`}
+                      className="px-2.5 py-1 rounded text-[11px] font-black border border-slate-600 bg-slate-800/80 text-slate-200 hover:border-yellow-400 hover:text-yellow-300 transition-all cursor-pointer"
+                      title="استرجاع الحوار السابق قبل التوليد"
                     >
-                      حوار {idx + 1}
+                      ↩️ تراجع عن الاستبدال
                     </button>
-                  ))}
+                  )}
                 </div>
               )}
             </div>

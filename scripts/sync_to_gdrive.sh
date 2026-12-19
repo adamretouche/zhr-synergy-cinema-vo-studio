@@ -89,7 +89,8 @@ fi
 echo "$SEQ" > "$SEQ_FILE"
 
 SEQ_PADDED=$(printf "%03d" "$SEQ")
-ZIP_NAME="synergy-vo-backup-${SEQ_PADDED}-v2.3.0-${TIMESTAMP}.zip"
+CURRENT_VER="v$(node -p "require('$PROJECT_DIR/package.json').version")"
+ZIP_NAME="synergy-vo-backup-${SEQ_PADDED}-${CURRENT_VER}-${TIMESTAMP}.zip"
 ZIP_PATH="$DEST_ROOT/Backups/$ZIP_NAME"
 
 # 6. ضغط المشروع بالكامل كنسخة احتياطية مشفرة ومنظمة
@@ -118,7 +119,7 @@ if [ ! -f "$MANIFEST" ]; then
 EOF
 fi
 
-echo "| **#$SEQ_PADDED** (v2.3.0) | $HUMAN_DATE | \`$ZIP_NAME\` | $ZIP_SIZE | مكتمل وموثق ✓ (Gemini 3.8 Interactions TTS وكاتب السيناريو الموحّد وWeb Audio Fallback) |" >> "$MANIFEST"
+echo "| **#$SEQ_PADDED** ($CURRENT_VER) | $HUMAN_DATE | \`$ZIP_NAME\` | $ZIP_SIZE | مكتمل وموثق ✓ (إصدار تلقائي مطابق لـ package.json) |" >> "$MANIFEST"
 
 # 8. ملف الدليل الإرشادي في قوقل درايف
 cat << EOF > "$DEST_ROOT/README.md"
@@ -131,7 +132,7 @@ cat << EOF > "$DEST_ROOT/README.md"
   * **\`Versions/v1.0.1-beta/\`**: النسخة التجريبية لمعالجة الصوت البشري وتصفير pitch.
   * **\`Versions/v2.0.0/\`**: الإصدار الرئيسي (Zero-Glitch, Parallel Chunks, A/B Player, Smart Tashkeel).
   * **\`Versions/v2.0.1/\`**: إصدار حفظ وتصدير البريسيتات السحابية.
-  * **\`Versions/v2.3.0/\`**: أحدث إصدار معتمد (Gemini 3.8 Interactions TTS وكاتب السيناريو الموحّد وWeb Audio Fallback).
+  * **\`Versions/$CURRENT_VER/\`**: أحدث إصدار معتمد (مُستخرج تلقائياً من \`package.json\`).
   * **\`Versions/v2.2.0/\`**: إصدار الذكاء الإخراجي وWorkspace ودقة الوسوم.
 * **\`Source/\`**: أحدث نسخة حية ومباشرة من السورس كود والملفات البرمجية (جاهزة للاسترجاع الفوري).
 * **\`Backups/\`**: أرشيفات مضغوطة مرقمة زمنياً لكل إصدار وتحديث لحمايتها من أي فقدان.
@@ -139,12 +140,12 @@ cat << EOF > "$DEST_ROOT/README.md"
 * **\`Exports_Audio/\`**: مجلد مخصص لحفظ وتنزيل التعليقات الصوتية والمخرجات النهائية بصيغة WAV.
 * **\`BACKUP_MANIFEST.md\`**: سجل التتبع الزمني لكافة النسخ المرفوعة.
 
-آخر تحديث تمت مزامنته: $HUMAN_DATE (النسخة #$SEQ_PADDED — v2.3.0).
+آخر تحديث تمت مزامنته: $HUMAN_DATE (النسخة #$SEQ_PADDED — $CURRENT_VER).
 EOF
 
 echo "=================================================================="
 echo " 🎉 اكتملت المزامنة والرفع إلى Google Drive بنجاح تام 100%!"
 echo " 📁 المسار في قوقل درايف: My Drive/Synergy-Cinema-VO-Studio"
-echo " 📦 رقم النسخة التسلسلي: #$SEQ_PADDED (الإصدار v2.3.0)"
+echo " 📦 رقم النسخة التسلسلي: #$SEQ_PADDED (الإصدار $CURRENT_VER)"
 echo " 🔒 تم عزل وتثبيت كافة الإصدارات السابقة والحالية بشكل مستقل في: Versions/"
 echo "=================================================================="
