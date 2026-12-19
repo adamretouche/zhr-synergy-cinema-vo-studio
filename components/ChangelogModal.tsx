@@ -60,6 +60,29 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
             </ul>
           </div>
 
+          {/* Version 2.3.0 Entry */}
+          <div className="border-3 border-yellow-400 bg-[#262626] p-4 shadow-hard-sm text-[#f5f5f4]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-yellow-400/40 pb-2.5 mb-3">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 bg-yellow-400 text-black font-mono font-black text-xs border border-black rounded-xs">
+                  v2.3.0
+                </span>
+                <span className="font-black text-sm text-yellow-400">
+                  Gemini 3.8 Interactions TTS، كاتب السيناريو الذكي، ومرونة التحرير والصوت
+                </span>
+              </div>
+              <span className="text-[10px] font-bold text-yellow-400/80 font-mono">2026-12-19</span>
+            </div>
+            <ul className="list-disc list-inside space-y-1.5 text-xs leading-relaxed text-gray-200">
+              <li><strong>محرك Gemini 3.8 Interactions TTS:</strong> عزل صارم للتوجيهات عبر <code className="text-yellow-400">speech_metadata</code> لإيقاف تسرب أو تكرار التعليمات مع استخراج WAV/PCM خام سريع.</li>
+              <li><strong>تشغيل صوتي موثوق + Web Audio Fallback:</strong> شريط استماع مباشر داخل التطبيق مع بديل <code className="text-yellow-400">Web Audio API</code> للعمل بسلاسة داخل جميع المتصفحات.</li>
+              <li><strong>كاتب السيناريو والإخراج الذكي الموحّد:</strong> إضافة <code className="text-yellow-400">AI Scriptwriter</code> في المعلق الفردي وتخصيص نمط يدوي وبروفايل المخرج مع قواعد منع الأفكار المستهلكة (<code className="text-yellow-400">Anti-Cliché</code>).</li>
+              <li><strong>خانة عدد الأفكار + أسطر متعددة:</strong> القيمة الافتراضية <code className="text-yellow-400">1</code> (قابلة للتغيير من 1 إلى 5) مع دعم <code className="text-yellow-400">Enter</code> لكتابة التوصيات والملاحظات بأسطر متعددة في جميع الصناديق.</li>
+              <li><strong>نسخ تعليمات النظام وزر <code className="text-yellow-400">Auto Instructions</code>:</strong> إتاحة نسخ تعليمات جميع البريسيتات وتحسين التعليمات اليدوية تلقائياً بالذكاء الاصطناعي.</li>
+              <li><strong>تمدد تلقائي لمربع النص:</strong> إلغاء السكرول الداخلي لمربع النص الرئيسي وتفعيله ليتمدد ويتقلص تلقائياً مع المحتوى (<code className="text-yellow-400">Auto-Resize Vertically</code>).</li>
+            </ul>
+          </div>
+
           {/* Version 2.2.0 Entry */}
           <div className="border-3 border-emerald-400 bg-[#262626] p-4 shadow-hard-sm text-[#f5f5f4]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-emerald-400/40 pb-2.5 mb-3">
