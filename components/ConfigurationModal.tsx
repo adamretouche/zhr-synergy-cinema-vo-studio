@@ -25,6 +25,7 @@ interface ConfigurationModalProps {
   apiHealth?: 'CONNECTED' | 'DISCONNECTED' | 'CHECKING';
   onRecheckHealth?: () => void;
   onOpenAIStudioExport?: () => void;
+  onOpenChangelog?: () => void;
   defaultVoiceSettings?: VoiceSettings;
   theme?: 'dark' | 'light';
   uiStyle?: 'modern' | 'classic';
@@ -49,6 +50,7 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   apiHealth = 'CHECKING',
   onRecheckHealth,
   onOpenAIStudioExport,
+  onOpenChangelog,
   defaultVoiceSettings,
   theme = 'dark',
   uiStyle = 'modern',
@@ -258,6 +260,19 @@ export const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               <span className="text-xl sm:text-2xl" aria-hidden="true">⚙️</span>
               <span>Configuration System / نظام الإعدادات والتحكم</span>
             </h2>
+            {onOpenChangelog && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenChangelog();
+                }}
+                title="عرض سجل الإصدارات وملاحظات التحديث (Changelog)"
+                className="px-2.5 py-1 text-[11px] font-black rounded border border-yellow-400/50 bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400 hover:text-black transition-all cursor-pointer whitespace-nowrap"
+              >
+                📋 سجل التحديثات · v2.3.0
+              </button>
+            )}
             {hasChanges && (
               <button
                 onClick={handleApply}

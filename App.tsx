@@ -1562,23 +1562,32 @@ const App: React.FC = () => {
             : 'bg-[#1e1e1e]/95 border-[#2e2e2e] text-[#f5f5f4] shadow-sm'
         }`}>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {/* Left: Brand (Home Button) & Studio Mode Tabs */}
+            {/* Left: Brand (Home Button), Version Changelog Button & Studio Mode Tabs */}
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleGoHome}
-                className="flex items-center gap-2 cursor-pointer hover:opacity-85 active:scale-95 transition-all text-right shrink-0"
-                title="العودة للرئيسية (المعلق الفردي)"
-              >
-                <img src="/logo.svg" alt="ZHR Synergy" className="w-7 h-7 object-contain drop-shadow" />
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-sm md:text-base tracking-tight uppercase whitespace-nowrap">ZHR SYNERGY</span>
-                  <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs whitespace-nowrap">
-                    CINEMA V.O
-                  </span>
-                  <span className="text-[10px] font-mono text-yellow-400 font-black">v2.3.0</span>
-                </div>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  className="flex items-center gap-2 cursor-pointer hover:opacity-85 active:scale-95 transition-all text-right shrink-0"
+                  title="العودة للرئيسية (المعلق الفردي)"
+                >
+                  <img src="/logo.svg" alt="ZHR Synergy" className="w-7 h-7 object-contain drop-shadow" />
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-sm md:text-base tracking-tight uppercase whitespace-nowrap">ZHR SYNERGY</span>
+                    <span className="px-1.5 py-0.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-[10px] rounded shadow-xs whitespace-nowrap">
+                      CINEMA V.O
+                    </span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsChangelogOpen(true)}
+                  title="عرض سجل الإصدارات وملاحظات التحديث (Changelog)"
+                  className="px-1.5 py-0.5 text-[10px] font-mono text-yellow-400 font-black rounded border border-yellow-400/40 hover:bg-yellow-400 hover:text-black transition-all cursor-pointer active:scale-95"
+                >
+                  v2.3.0
+                </button>
+              </div>
 
               {/* Studio Modes Switcher Pills - Always visible & wraps cleanly on any panel size */}
               <div className={`flex flex-wrap items-center gap-1 p-0.5 rounded-lg border ${
@@ -2762,6 +2771,7 @@ const App: React.FC = () => {
         apiHealth={apiHealth}
         onRecheckHealth={checkApiHealth}
         onOpenAIStudioExport={() => setIsAIStudioExportOpen(true)}
+        onOpenChangelog={() => setIsChangelogOpen(true)}
         defaultVoiceSettings={currentStyle.customVoiceSettings}
       />
       
